@@ -297,9 +297,128 @@ function openApp(id) {
   $("set-name").value = currentApp.name;
   $("set-origins").value = currentApp.allowed_origins.join(", ");
   $("set-radius").value = currentApp.location_radius_km;
+  renderAiPrompt();
   show("app");
   loadActivity();
 }
+
+// ---------- AI integration prompt ----------
+const ai = { client: "web" };
+
+function buildAiPrompt(app, client, backend) {
+  const sdkUrl = new URL("./sdk/adaptiveauth.js", window.location.href).href;
+  const origins = app.allowed_origins.length
+    ? app.allowed_origins.join(", ")
+    : "NONE YET. Tell me to add my website's exact origin (e.g. https://myapp.com) in the AdaptiveAuth console, otherwise browser calls are rejected with 403.";
+  const isWeb = client === "web";
+
+  const clientSection = isWeb ? `
+## Client: website (browser SDK)
+Load the SDK and render the widget in a container element when the backend says a second factor is needed:
+
+\`\`\`html
+<div id="adaptiveauth"></div>
+<script src="${sdkUrl}"></script>
+<script>
+  YourSec.init({ publicKey: "${app.public_key}", apiUrl: "${API_URL}" });
+
+  // decision === "enroll_required" (first time): user sets up a factor.
+  // Omit "factor" to let the user choose between "drawing" and "face".
+  YourSec.enroll({
+    sessionId, container: "#adaptiveauth",
+    onDone: (r) => r.success ? sendTokenToBackend(r.token) : showError(r.error),
+  });
+
+  // decision === "step_up" (unusual location): user proves it's them.
+  YourSec.verify({
+    sessionId, container: "#adaptiveauth",
+    location, // optional { lat, lng }
+    onSuccess: (token) => sendTokenToBackend(token),
+    onFail: (reason) => showError(reason), // the widget lets the user retry
+  });
+</script>
+\`\`\`
+- Get the location with navigator.geolocation (ask politely; if refused, send no location: AdaptiveAuth then requires the second factor as a safe default).
+- Face ID / fingerprint (passkeys) only works on HTTPS pages (or localhost) whose origin is in the allowed origins list.
+- Allowed browser origins currently configured for this app: ${origins}` : `
+## Client: Android app (native, no SDK needed)
+Call the client endpoints directly over HTTPS with header \`x-public-key: ${app.public_key}\` and \`Content-Type: application/json\`. Native apps send no Origin header, so no origin setup is needed.
+Use the **drawing** factor on Android (passkey verification is browser-only for now).
+
+Build a drawing pad (a Compose Canvas or custom View, about 300x200 dp) that records strokes while the finger is down:
+- A drawing is a list of strokes; a stroke is a list of points \`{ "x": Float, "y": Float, "t": Long (ms timestamp) }\`.
+- Coordinates can be in any unit: the server normalizes position and scale.
+- Reject obviously weak patterns before sending: the server requires at least 15 points, 50 px total length, and not a straight line.
+- Clear the canvas after each submission; never store raw drawings on the device.
+
+Calls (all POST, JSON):
+- \`${API_URL}/enroll-start\`  body \`{ "sessionId", "factor": "drawing" }\`
+- \`${API_URL}/enroll-complete\` body \`{ "sessionId", "factor": "drawing", "samples": [drawing1, drawing2, drawing3] }\` (exactly 3 samples of the same pattern) -> \`{ "success": true, "token" }\`
+- \`${API_URL}/verify-start\` body \`{ "sessionId" }\` -> \`{ "method": "drawing" }\`
+- \`${API_URL}/verify-complete\` body \`{ "sessionId", "drawing": drawing, "location": { "lat", "lng" } }\` -> \`{ "success": true, "token", "score" }\`
+Get the location with FusedLocationProviderClient (request permission; if refused, omit it). Do network calls off the main thread.`;
+
+  return `Integrate AdaptiveAuth into this project: an adaptive second factor for login.
+
+## What AdaptiveAuth does
+After a successful password check, my backend asks AdaptiveAuth for a decision. AdaptiveAuth compares the login location with the user's last one and:
+- "allow": same area, log the user in with no extra step;
+- "enroll_required": first time, the user sets up a second factor (a personal drawing, or Face ID / fingerprint);
+- "step_up": unusual location, the user must pass their second factor.
+A passed second factor produces a short-lived, single-use token that my BACKEND must verify before finishing the login.
+
+## Configuration
+- API base URL: ${API_URL}
+- App: ${app.name}
+- Public key (safe in client code): ${app.public_key}
+- Secret key: read it from the environment variable ADAPTIVE_AUTH_SECRET_KEY on the server only. I'll set it myself. Add a placeholder to .env.example. Never hardcode it, log it, commit it or send it to the client.
+- Backend: ${backend || "detect it from this project"}
+- Client: ${isWeb ? "website" : "Android app"}
+
+## Backend changes
+1. Keep the existing password check. When it succeeds, do NOT log the user in yet. Call:
+   POST ${API_URL}/create-session
+   Headers: Authorization: Bearer <ADAPTIVE_AUTH_SECRET_KEY>, Content-Type: application/json
+   Body: { "userId": "<stable internal user id>", "location": { "lat": number, "lng": number } (optional), "ip": "<client ip>" (optional) }
+   Responses (200):
+   - { "decision": "allow", "distanceKm"? } -> complete the login as today.
+   - { "decision": "enroll_required", "sessionId" } -> respond to the client with { "secondFactor": "enroll", sessionId }.
+   - { "decision": "step_up", "sessionId", "method": "drawing" | "face", "distanceKm"? } -> respond with { "secondFactor": "verify", sessionId }.
+   401 = wrong secret key.
+2. While a second factor is pending, remember server-side which user it is for (e.g. a "pending 2FA" entry in the server session holding userId + sessionId, expiring after 2 minutes). Do not issue the real login session/cookie/JWT yet.
+3. Add an endpoint that receives the AdaptiveAuth token from the client and calls:
+   POST ${API_URL}/verify-token
+   Headers: Authorization: Bearer <ADAPTIVE_AUTH_SECRET_KEY>, Content-Type: application/json
+   Body: { "token": "<token from client>" }
+   - 200 { "ok": true, "userId", "method", "sessionId" } -> complete the login ONLY IF userId and sessionId match the pending entry for this client. Then clear the pending entry.
+   - 400 invalid or expired token, 403 token for another app, 409 token already used -> reject the login.
+${clientSection}
+
+## Errors to handle
+- Sessions expire after 2 minutes: if the widget or API reports an expired/invalid session, restart the login.
+- 3 wrong attempts lock the user for 5 minutes (403 with "locked": true, then 429 with "retryAfterSeconds"). Show a clear message.
+- Client endpoints are rate limited (429).
+
+## Security rules (must follow)
+- The secret key never leaves the server. The public key is the only key in client code.
+- Never trust the client to say the second factor passed: only a successful /verify-token call on the backend counts.
+- Each token works once; don't cache or reuse tokens.
+- Don't log tokens, drawings or keys.
+
+## When you're done
+List the files you changed, the environment variable I must set, and how to test all three outcomes (allow, enroll, step-up). To trigger a step-up while testing, log in once from one location, then send a location more than ${app.location_radius_km} km away.`;
+}
+
+function renderAiPrompt() {
+  if (!currentApp) return;
+  for (const b of $("ai-client").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.value === ai.client));
+  const text = buildAiPrompt(currentApp, ai.client, $("ai-backend").value);
+  $("ai-prompt").textContent = text;
+  $("ai-size").textContent = `${text.split("\n").length} lines`;
+}
+
+for (const b of $("ai-client").querySelectorAll("button")) b.onclick = () => { ai.client = b.dataset.value; renderAiPrompt(); };
+$("ai-backend").onchange = () => renderAiPrompt();
 
 $("back").onclick = () => loadApps();
 
@@ -317,6 +436,7 @@ $("settings-form").addEventListener("submit", (e) => {
       Object.assign(currentApp, res.app);
       $("app-name").textContent = currentApp.name;
       $("set-origins").value = currentApp.allowed_origins.join(", ");
+      renderAiPrompt();
       message("app-msg", "Settings saved.", "ok");
     } catch (err) {
       message("app-msg", err.message);

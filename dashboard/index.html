@@ -104,6 +104,10 @@
     .ql-device { position: relative; width: 100%; max-width: 380px; }
     .ql-result { margin-top: 12px; }
     .ql-note { font-size: 13px; color: var(--muted); }
+    .ai-controls { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: end; }
+    select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    pre.ai-prompt { max-height: 360px; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: 0; }
+    @media (max-width: 640px) { .ai-controls { grid-template-columns: 1fr; } }
 
     @media (max-width: 640px) {
       .ql-layout { grid-template-columns: 1fr; }
@@ -217,6 +221,42 @@
             <div class="meta">Shown only once, when created or rotated. Keep it on your server.</div>
             <button class="btn small danger" id="rotate" style="margin-top:8px">Rotate secret key…</button>
           </div>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <div>
+          <h2 style="margin-bottom:4px">AI integration prompt</h2>
+          <p class="meta" style="margin:0">Paste this into your AI coding assistant (Claude, ChatGPT, Copilot, Cursor…) to have it add AdaptiveAuth to your project. It includes this app's API URL and public key.</p>
+        </div>
+        <div class="ai-controls">
+          <div>
+            <label>Your app's client</label>
+            <div class="seg" role="group" aria-label="Client platform" id="ai-client">
+              <button data-value="web" aria-pressed="true">Website</button>
+              <button data-value="android" aria-pressed="false">Android</button>
+            </div>
+          </div>
+          <div>
+            <label for="ai-backend">Your backend</label>
+            <select id="ai-backend">
+              <option value="">Detect from my project</option>
+              <option value="Node.js (Express)">Node.js (Express)</option>
+              <option value="Next.js (route handlers)">Next.js</option>
+              <option value="Python (FastAPI)">Python (FastAPI)</option>
+              <option value="Python (Django)">Python (Django)</option>
+              <option value="PHP (Laravel)">PHP (Laravel)</option>
+              <option value="Java (Spring Boot)">Java (Spring Boot)</option>
+              <option value="Go">Go</option>
+              <option value="C# (ASP.NET Core)">C# (ASP.NET Core)</option>
+            </select>
+          </div>
+        </div>
+        <div class="msg warn" style="font-size:13px">The prompt never contains your secret key. Put it in your server's environment as <span class="mono">ADAPTIVE_AUTH_SECRET_KEY</span>: don't paste secrets into AI chats.</div>
+        <pre class="ai-prompt" id="ai-prompt" tabindex="0" aria-label="AI integration prompt"></pre>
+        <div class="row" style="justify-content:space-between">
+          <span class="meta" id="ai-size"></span>
+          <button class="btn primary" data-copy="ai-prompt">Copy</button>
         </div>
       </div>
 
