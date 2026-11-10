@@ -180,19 +180,18 @@ emulator via `10.0.2.2`) only; remote callers must send the admin token.
 
 ## Developer Console (self-service signup)
 
-Live at **https://adaptiveauth-console.pages.dev** (Cloudflare Pages, static files in `dashboard/`).
+Live at **https://adaptiveauth.pages.dev** (Cloudflare Pages, static files in `dashboard/`).
 
 - Developers sign up with email + password (Supabase Auth, email confirmation required).
 - Each developer can create up to 5 apps, see the secret key once, rotate it, edit allowed origins / radius, view activity and delete apps.
+- **Quicklook** previews the real end-user widget (drawing and Face ID) locally.
+- Each app page has an **AI integration prompt** to paste into an AI coding assistant (never includes the secret key).
 - Backed by the `developer` edge function; apps are linked to their owner via `apps.owner_id`.
 - The browser SDK is served from the console at `/sdk/adaptiveauth.js` (copied by `npm run build`).
 
-Redeploy the console after changes:
-
-```bash
-npm run build
-npx wrangler pages deploy dashboard --project-name adaptiveauth-console --branch main
-```
+Deployment is automatic: Cloudflare Pages is connected to this GitHub repo and rebuilds on every
+push to `main` (build command `npm run build`, output directory `dashboard`). Other branches get
+their own preview URLs.
 
 ---
 
