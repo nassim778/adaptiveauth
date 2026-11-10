@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AdaptiveAuth · Android API</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --bg-elevated: #ffffff;
+      --topbar: #ffffff;
+      --border: #e6e8eb;
+      --border-strong: #d0d5dd;
+      --text: #111111;
+      --muted: #667085;
+      --faint: #98a2b3;
+      --green: #1ec998;
+      --green-text: #0b8a68;
+      --green-dim: rgba(30, 201, 152, 0.12);
+      --warn: #b54708;
+      --danger: #d92d20;
+      --blue: #175cd3;
+      --input: #ffffff;
+      --code: #f3f4f6;
+      --hover: #f2f4f7;
+      --overlay: rgba(17, 17, 17, 0.4);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    html { color-scheme: light; }
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button, input, select { font-family: inherit; }
+    [hidden] { display: none !important; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 0 20px 0 24px;
+      height: 56px;
+      background: var(--topbar);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .mark {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: var(--green);
+      position: relative;
+    }
+    .mark::after {
+      content: "";
+      position: absolute;
+      inset: 5px 4px 4px 5px;
+      border: 2px solid #ffffff;
+      border-top: 0;
+      border-radius: 0 0 2px 2px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .nav-btn:hover { background: var(--hover); color: var(--text); }
+    .nav-btn.active { color: var(--text); background: var(--hover); }
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-right: 12px;
+      white-space: nowrap;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 28px 72px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .kicker {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+    .lede {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.55;
+      max-width: 620px;
+    }
+
+    .btn {
+      background: var(--green);
+      color: #0b0b0b;
+      border: 0;
+      padding: 9px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { filter: brightness(1.06); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-ghost:hover { background: var(--hover); filter: none; }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .step {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .step-n {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--green-text);
+      margin-bottom: 8px;
+    }
+    .step h3 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .step p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    .card-h {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card-h h2 { font-size: 14px; font-weight: 600; }
+    .hint { font-size: 12px; color: var(--muted); }
+
+    select.app-select, input, .field input {
+      width: 100%;
+      background: var(--input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+    select.app-select:focus, input:focus { border-color: #98a2b3; }
+
+    .key-row {
+      display: grid;
+      grid-template-columns: 180px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+    }
+    .key-row:first-of-type { border-top: 0; padding-top: 0; }
+    .key-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .key-label strong {
+      display: block;
+      color: var(--text);
+      font-weight: 500;
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+    .key-val {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 12.5px;
+      color: var(--green-text);
+      background: var(--code);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 10px 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .copy {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .copy:hover { background: var(--hover); }
+
+    .warn-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1px solid #f9dbaf;
+      background: #fffaeb;
+      border-radius: 7px;
+      color: var(--warn);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .code-wrap {
+      position: relative;
+      background: var(--code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .code-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    pre {
+      margin: 0;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text);
+      white-space: pre;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 8px 10px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .empty { color: var(--muted); text-align: center; padding: 28px 10px; }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--hover);
+      color: var(--muted);
+    }
+    .pill.allow, .pill.verified { background: var(--green-dim); color: var(--green-text); }
+    .pill.step_up_required, .pill.pending { background: rgba(232, 184, 73, 0.12); color: var(--warn); }
+    .pill.failed, .pill.expired { background: rgba(240, 113, 120, 0.12); color: var(--danger); }
+    code.mono {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 12px;
+      color: var(--blue);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--overlay);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 6px; }
+    .modal p { color: var(--muted); font-size: 13px; margin-bottom: 16px; line-height: 1.5; }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .secret { color: var(--danger) !important; }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      background: var(--green);
+      color: #0b0b0b;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+      z-index: 50;
+    }
+
+    .endpoints {
+      display: grid;
+      gap: 8px;
+    }
+    .ep {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 10px;
+      align-items: baseline;
+      font-size: 13px;
+    }
+    .verb {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--green-text);
+    }
+    .path {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .ql-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .ql-col h2 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .ql-col p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    .phone {
+      width: 320px;
+      max-width: 100%;
+      height: 680px;
+      margin: 0 auto;
+      background: #0f1114;
+      border-radius: 36px;
+      padding: 12px;
+      box-shadow: 0 18px 40px rgba(15, 17, 20, 0.18);
+    }
+    .phone-screen {
+      height: 100%;
+      background: #f4f5f7;
+      border-radius: 26px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .phone-status {
+      height: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 18px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #111;
+    }
+    .phone-app {
+      padding: 8px 18px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .sheet {
+      margin-top: auto;
+      background: #fff;
+      border-radius: 22px 22px 0 0;
+      padding: 18px 20px 24px;
+      min-height: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 99px;
+      background: #d8dbe0;
+      margin-bottom: 14px;
+    }
+    .sheet-badge {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #0b8a68;
+      background: var(--green-dim);
+      border-radius: 99px;
+      padding: 3px 8px;
+      margin-bottom: 10px;
+    }
+    .sheet h3 {
+      font-size: 18px;
+      letter-spacing: -0.03em;
+      margin-bottom: 6px;
+    }
+    .sheet .sub {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+    .face-ring {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 2px solid #d8dbe0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 8px 0 18px;
+      color: #111;
+    }
+    .face-ring.scanning {
+      border-color: var(--green);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .face-ring.ok { border-color: var(--green-text); color: var(--green-text); }
+    .face-ring.err { border-color: var(--danger); color: var(--danger); }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .sheet-btn {
+      width: 100%;
+      border: 0;
+      background: #111;
+      color: #fff;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sheet-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .sheet-btn.ghost {
+      background: #f2f4f7;
+      color: #111;
+      margin-top: 8px;
+    }
+    .sheet-status {
+      min-height: 18px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .sheet-status.ok { color: var(--green-text); font-weight: 600; }
+    .sheet-status.err { color: var(--danger); font-weight: 600; }
+    .draw-canvas {
+      width: 100%;
+      height: 168px;
+      background: #f8fafc;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 12px;
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
+    .draw-canvas.active { border-color: #111; background: #fff; }
+    .draw-actions {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      margin-top: 12px;
+    }
+    .dots {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .dots span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #e2e8f0;
+    }
+    .dots span.on { background: #111; }
+    .dots span.done { background: var(--green-text); }
+
+    @media (max-width: 860px) {
+      .steps, .ql-grid { grid-template-columns: 1fr; }
+      .key-row { grid-template-columns: 1fr auto; }
+      .key-label { grid-column: 1 / -1; }
+      .brand-sub, .status { display: none; }
+      .topbar { gap: 10px; padding: 0 14px; }
+      .main { padding: 22px 16px 64px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span> AdaptiveAuth <span class="brand-sub">Android API</span></div>
+    <nav>
+      <button class="nav-btn active" data-section="overview" onclick="showSection('overview')">Overview</button>
+      <button class="nav-btn" data-section="keys" onclick="showSection('keys')">API keys</button>
+      <button class="nav-btn" data-section="quicklook" onclick="showSection('quicklook')">Quicklook</button>
+      <button class="nav-btn" data-section="integrate" onclick="showSection('integrate')">Integrate</button>
+      <button class="nav-btn" data-section="activity" onclick="showSection('activity')">Activity</button>
+    </nav>
+    <div class="status"><span class="dot"></span><span id="statusLabel">Checking API…</span></div>
+    <button class="btn" onclick="openCreate()">New Android app</button>
+  </header>
+
+  <main class="main">
+    <div class="top">
+      <div>
+        <div class="kicker" id="pageKicker">Android · Adaptive 2FA</div>
+        <h1 id="pageTitle">Overview</h1>
+        <p class="lede" id="pageLede">Create an Android app, copy its keys, and drop them into Kotlin. This console only serves the mobile API — no web SDK.</p>
+      </div>
+    </div>
+
+    <section id="section-overview">
+      <div class="steps">
+        <article class="step">
+          <div class="step-n">01</div>
+          <h3>Create an Android app</h3>
+          <p>Provision a tenant with your applicationId. You get a public key for the APK and a secret key for your backend.</p>
+        </article>
+        <article class="step">
+          <div class="step-n">02</div>
+          <h3>Copy the API keys</h3>
+          <p>Public key goes in the Android client. Secret key stays on your server. The base URL is ready to paste.</p>
+        </article>
+        <article class="step">
+          <div class="step-n">03</div>
+          <h3>Call from login</h3>
+          <p>On password success, your backend hits create-session. If location risk is high, the Android app runs step-up.</p>
+        </article>
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <h2>Selected Android app</h2>
+          <span class="hint">Keys are scoped to this tenant</span>
+        </div>
+        <select id="appSelect" class="app-select" onchange="onAppSelected(this.value)">
+          <option value="">Loading…</option>
+        </select>
+        <div class="key-row">
+          <div class="key-label"><strong>API base URL</strong>Android emulator uses 10.0.2.2</div>
+          <div class="key-val" id="urlDisplay">—</div>
+          <button class="copy" onclick="copyFrom('urlDisplay')">Copy</button>
+        </div>
+        <div class="key-row">
+          <div class="key-label"><strong>Public key</strong>Safe in the APK</div>
+          <div class="key-val" id="pkDisplay">—</div>
+          <button class="copy" onclick="copyFrom('pkDisplay')">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-keys" hidden>
+      <div class="card">
+        <div class="card-h">
+          <h2>Credentials</h2>
+          <select id="appSelectKeys" class="app-select" style="max-width:280px" onchange="onAppSelected(this.value)"></select>
+        </div>
+        <div class="key-row">
+          <div class="key-label"><strong>App name</strong>Android tenant</div>
+          <div class="key-val" id="nameDisplay" style="color:var(--text)">—</div>
+          <span></span>
+        </div>
+        <div class="key-row">
+          <div class="key-label"><strong>Package / applicationId</strong>Bound to this key</div>
+          <div class="key-val" id="pkgDisplay" style="color:var(--text)">—</div>
+          <button class="copy" onclick="copyFrom('pkgDisplay')">Copy</button>
+        </div>
+        <div class="key-row">
+          <div class="key-label"><strong>API base URL</strong>All Android calls</div>
+          <div class="key-val" id="urlDisplayKeys">—</div>
+          <button class="copy" onclick="copyFrom('urlDisplayKeys')">Copy</button>
+        </div>
+        <div class="key-row">
+          <div class="key-label"><strong>Public key</strong>x-public-key header</div>
+          <div class="key-val" id="pkDisplayKeys">—</div>
+          <button class="copy" onclick="copyFrom('pkDisplayKeys')">Copy</button>
+        </div>
+        <div class="key-row">
+          <div class="key-label"><strong>Location radius</strong>Step-up threshold</div>
+          <div class="key-val" id="radiusDisplay" style="color:var(--warn)">—</div>
+          <span></span>
+        </div>
+        <div class="warn-box">The secret key is shown only once when you create an app. Store it on your backend as <span class="mono" style="font-family:IBM Plex Mono,monospace">ADAPTIVE_AUTH_SECRET_KEY</span>. Never put it in the Android project.</div>
+      </div>
+    </section>
+
+    <section id="section-quicklook" hidden>
+      <div class="ql-grid">
+        <div class="ql-col">
+          <h2>Face ID / fingerprint</h2>
+          <p>This is the step-up sheet your Android user sees when location risk is high. Try it — your device biometric prompt will open.</p>
+          <div class="phone">
+            <div class="phone-screen">
+              <div class="phone-status"><span>9:41</span><span>5G</span></div>
+              <div class="phone-app">Your app · unusual sign-in</div>
+              <div class="sheet">
+                <div class="sheet-handle"></div>
+                <span class="sheet-badge">AdaptiveAuth</span>
+                <h3>Confirm it’s you</h3>
+                <p class="sub">Sign-in is from a new location. Use Face ID or your device fingerprint to continue.</p>
+                <div class="face-ring" id="faceRing">
+                  <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                    <path d="M4 8V6a2 2 0 0 1 2-2h2"/>
+                    <path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+                    <path d="M20 16v2a2 2 0 0 1-2 2h-2"/>
+                    <path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+                    <circle cx="9" cy="10" r="1"/>
+                    <circle cx="15" cy="10" r="1"/>
+                    <path d="M9 15c.8 1 1.7 1.5 3 1.5s2.2-.5 3-1.5"/>
+                  </svg>
+                </div>
+                <button class="sheet-btn" id="faceBtn" onclick="tryFaceId()">Use Face ID / fingerprint</button>
+                <button class="sheet-btn ghost" onclick="document.getElementById('ql-draw').scrollIntoView({behavior:'smooth',block:'start'})">Use drawing instead</button>
+                <div class="sheet-status" id="faceStatus">Your user taps this. The OS biometric prompt appears.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ql-col" id="ql-draw">
+          <h2>Personal drawing</h2>
+          <p>Users enroll 3 samples, then redraw the same shape to verify. Draw something with curves — dots and straight lines are rejected.</p>
+          <div class="phone">
+            <div class="phone-screen">
+              <div class="phone-status"><span>9:41</span><span>5G</span></div>
+              <div class="phone-app">Your app · unusual sign-in</div>
+              <div class="sheet">
+                <div class="sheet-handle"></div>
+                <span class="sheet-badge">AdaptiveAuth</span>
+                <h3 id="drawTitle">Enroll your drawing</h3>
+                <p class="sub" id="drawSub">Draw the same secret pattern 3 times. This is what your user sees during setup.</p>
+                <div class="dots" id="drawDots"><span class="on"></span><span></span><span></span></div>
+                <canvas class="draw-canvas" id="drawCanvas" width="280" height="168"></canvas>
+                <div class="draw-actions">
+                  <button class="sheet-btn ghost" onclick="clearDrawing()">Clear</button>
+                  <button class="sheet-btn" id="drawSubmit" onclick="submitDrawing()" disabled>Save sample 1 / 3</button>
+                </div>
+                <div class="sheet-status" id="drawStatus">Draw with your mouse or finger.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-integrate" hidden>
+      <div class="card">
+        <div class="card-h">
+          <h2>Drop into your Android app</h2>
+          <button class="copy" onclick="copyText(kotlinSnippet())">Copy Kotlin</button>
+        </div>
+        <p class="hint" style="margin-bottom:14px">Uses HttpURLConnection — no extra Gradle dependency. From an emulator, localhost is <span class="mono" style="font-family:IBM Plex Mono,monospace;color:var(--blue)">10.0.2.2</span>.</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>AdaptiveAuth.kt</span><span>Android / Kotlin</span></div>
+          <pre id="kotlinSnippet"></pre>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h">
+          <h2>Keep the secret on your server</h2>
+          <button class="copy" onclick="copyText(serverSnippet())">Copy</button>
+        </div>
+        <p class="hint" style="margin-bottom:14px">Your login API should call create-session, then return sessionId to Android only when step-up is required.</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>login.ts</span><span>Backend</span></div>
+          <pre id="serverSnippet"></pre>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Android endpoints</h2></div>
+        <div class="endpoints">
+          <div class="ep"><span class="verb">POST</span><span class="path">/create-session     Authorization: Bearer sk_live_…</span></div>
+          <div class="ep"><span class="verb">POST</span><span class="path">/verify-token       Authorization: Bearer sk_live_…</span></div>
+          <div class="ep"><span class="verb">POST</span><span class="path">/enroll-start       x-public-key: pk_live_…</span></div>
+          <div class="ep"><span class="verb">POST</span><span class="path">/enroll-complete    x-public-key: pk_live_…</span></div>
+          <div class="ep"><span class="verb">POST</span><span class="path">/verify-start       x-public-key: pk_live_…</span></div>
+          <div class="ep"><span class="verb">POST</span><span class="path">/verify-complete    x-public-key: pk_live_…</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-activity" hidden>
+      <div class="card">
+        <div class="card-h">
+          <h2>Sessions</h2>
+          <button class="btn btn-ghost" onclick="loadActivity()">Refresh</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Time</th><th>User</th><th>Status</th><th>Factor</th><th>Attempts</th><th>Session</th></tr>
+          </thead>
+          <tbody id="sessionsTable"><tr><td class="empty" colspan="6">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Audit trail</h2></div>
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Event</th><th>Metadata</th></tr>
+          </thead>
+          <tbody id="auditTable"><tr><td class="empty" colspan="3">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="createOverlay">
+    <div class="modal">
+      <h3>New Android app</h3>
+      <p>Creates a public key for the APK and a secret key for your backend. The secret is shown once.</p>
+      <div class="field">
+        <label>App name</label>
+        <input id="modalName" value="" placeholder="My Android app">
+      </div>
+      <div class="field">
+        <label>Android applicationId</label>
+        <input id="modalPkg" value="" placeholder="com.company.app">
+      </div>
+      <div class="field">
+        <label>Location radius (km)</label>
+        <input id="modalRadius" type="number" min="1" max="500" value="50">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeCreate()">Cancel</button>
+        <button class="btn" onclick="submitCreate()">Create and show keys</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="keysOverlay">
+    <div class="modal">
+      <h3>Save your secret key</h3>
+      <p>This is the only time the secret is visible. Put it on your server, then copy the public key into Android.</p>
+      <div class="field">
+        <label>Public key</label>
+        <div class="key-val" id="newPk"></div>
+      </div>
+      <div class="field">
+        <label>Secret key</label>
+        <div class="key-val secret" id="newSk"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="copyText(document.getElementById('newSk').textContent)">Copy secret</button>
+        <button class="btn" onclick="closeKeys()">I saved it</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    let apps = [];
+    let currentApp = null;
+    const titles = {
+      overview: ["Overview", "Create an Android app, copy its keys, and drop them into Kotlin. This console only serves the mobile API — no web SDK."],
+      keys: ["API keys", "Copy the base URL and public key into your Android project. Keep the secret on the server that calls create-session."],
+      quicklook: ["Quicklook", "Try Face ID and the drawing pad exactly as your app’s user will see them, before you integrate."],
+      integrate: ["Integrate", "Paste the Kotlin client into your app, then wire login through your backend. The APK never holds the secret key."],
+      activity: ["Activity", "Live sessions and audit events for the selected Android app."]
+    };
+
+    function apiBase() {
+      return window.location.origin + "/functions/v1";
+    }
+    function emulatorBase() {
+      return apiBase().replace("localhost", "10.0.2.2").replace("127.0.0.1", "10.0.2.2");
+    }
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+    function showToast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 1600);
+    }
+    function copyText(text) {
+      if (!text) return;
+      navigator.clipboard.writeText(text);
+      showToast("Copied");
+    }
+    function copyFrom(id) {
+      copyText(document.getElementById(id).textContent);
+    }
+    function showSection(name) {
+      ["overview", "keys", "quicklook", "integrate", "activity"].forEach((section) => {
+        document.getElementById("section-" + section).hidden = section !== name;
+      });
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.section === name);
+      });
+      document.getElementById("pageTitle").textContent = titles[name][0];
+      document.getElementById("pageLede").textContent = titles[name][1];
+      if (name === "integrate") renderSnippets();
+      if (name === "activity") loadActivity();
+      if (name === "quicklook") initQuicklook();
+    }
+    function packageId(app) {
+      const origins = app?.allowed_origins || [];
+      return origins.find((item) => item.includes(".")) || origins[0] || "com.yourcompany.app";
+    }
+    function onAppSelected(id) {
+      currentApp = apps.find((app) => app.id === id) || apps[0] || null;
+      syncSelects();
+      renderApp();
+    }
+    function syncSelects() {
+      const html = apps.length
+        ? apps.map((app) => `<option value="${esc(app.id)}">${esc(app.name)}</option>`).join("")
+        : `<option value="">No Android apps yet</option>`;
+      ["appSelect", "appSelectKeys"].forEach((id) => {
+        const el = document.getElementById(id);
+        el.innerHTML = html;
+        if (currentApp) el.value = currentApp.id;
+      });
+    }
+    function renderApp() {
+      const url = emulatorBase();
+      const pk = currentApp ? currentApp.public_key : "Create an app to get a key";
+      const pkg = currentApp ? packageId(currentApp) : "—";
+      const name = currentApp ? currentApp.name : "—";
+      const radius = currentApp ? currentApp.location_radius_km + " km" : "—";
+      document.getElementById("urlDisplay").textContent = url;
+      document.getElementById("pkDisplay").textContent = pk;
+      document.getElementById("urlDisplayKeys").textContent = url;
+      document.getElementById("pkDisplayKeys").textContent = pk;
+      document.getElementById("pkgDisplay").textContent = pkg;
+      document.getElementById("nameDisplay").textContent = name;
+      document.getElementById("radiusDisplay").textContent = radius;
+      renderSnippets();
+    }
+    function kotlinSnippet() {
+      const pk = currentApp?.public_key || "pk_live_YOUR_KEY";
+      const url = emulatorBase();
+      return `object AdaptiveAuth {
+    const val API_URL = "${url}"
+    const val PUBLIC_KEY = "${pk}"
+}
+
+class AdaptiveAuthClient {
+    fun enrollStart(sessionId: String, factor: String = "drawing"): String {
+        val body = """{"sessionId":"$sessionId","factor":"$factor"}"""
+        return post("/enroll-start", body)
+    }
+
+    fun verifyComplete(sessionId: String, drawingJson: String, lat: Double, lng: Double): String {
+        val body = """
+            {"sessionId":"$sessionId","drawing":$drawingJson,
+             "location":{"lat":$lat,"lng":$lng}}
+        """.trimIndent()
+        return post("/verify-complete", body)
+    }
+
+    private fun post(path: String, body: String): String {
+        val conn = java.net.URL(AdaptiveAuth.API_URL + path).openConnection()
+            as java.net.HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.setRequestProperty("x-public-key", AdaptiveAuth.PUBLIC_KEY)
+        conn.doOutput = true
+        conn.outputStream.use { it.write(body.toByteArray()) }
+        return conn.inputStream.bufferedReader().readText()
+    }
+}`;
+    }
+    function serverSnippet() {
+      const url = apiBase();
+      return `const res = await fetch("${url}/create-session", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer " + process.env.ADAPTIVE_AUTH_SECRET_KEY,
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    userId,
+    location: { lat, lng }
+  })
+});
+const decision = await res.json();
+// decision.decision === "allow" | "step_up" | "enroll_required"
+// send decision.sessionId to the Android app when step-up is needed`;
+    }
+    function renderSnippets() {
+      document.getElementById("kotlinSnippet").textContent = kotlinSnippet();
+      document.getElementById("serverSnippet").textContent = serverSnippet();
+    }
+    async function fetchApps() {
+      const res = await fetch("/v1/apps");
+      const data = await res.json();
+      apps = data.apps || [];
+      currentApp = apps[0] || null;
+      syncSelects();
+      renderApp();
+    }
+    async function loadActivity() {
+      const qs = currentApp ? ("?app_id=" + encodeURIComponent(currentApp.id)) : "";
+      const [sessionsRes, auditRes] = await Promise.all([
+        fetch("/v1/sessions" + qs),
+        fetch("/v1/audit-log" + qs)
+      ]);
+      const sessions = (await sessionsRes.json()).sessions || [];
+      const logs = (await auditRes.json()).logs || [];
+      const sBody = document.getElementById("sessionsTable");
+      sBody.innerHTML = sessions.length ? sessions.map((s) => `
+        <tr>
+          <td>${esc(new Date(s.created_at).toLocaleTimeString())}</td>
+          <td>${esc(s.app_user_id)}</td>
+          <td><span class="pill ${esc(s.status)}">${esc(s.status)}</span></td>
+          <td><code class="mono">${esc(s.method || "pending")}</code></td>
+          <td>${esc(s.attempts)} / 3</td>
+          <td><code class="mono">${esc(String(s.id || "").slice(0, 8))}…</code></td>
+        </tr>`).join("") : `<tr><td class="empty" colspan="6">No Android sessions yet.</td></tr>`;
+      const aBody = document.getElementById("auditTable");
+      aBody.innerHTML = logs.length ? logs.map((log) => `
+        <tr>
+          <td>${esc(new Date(log.created_at).toLocaleTimeString())}</td>
+          <td>${esc(log.event)}</td>
+          <td><code class="mono">${esc(JSON.stringify(log.metadata || {}))}</code></td>
+        </tr>`).join("") : `<tr><td class="empty" colspan="3">No audit events yet.</td></tr>`;
+    }
+    function openCreate() { document.getElementById("createOverlay").classList.add("open"); }
+    function closeCreate() { document.getElementById("createOverlay").classList.remove("open"); }
+    function closeKeys() { document.getElementById("keysOverlay").classList.remove("open"); }
+    async function submitCreate() {
+      const name = document.getElementById("modalName").value.trim();
+      const pkg = document.getElementById("modalPkg").value.trim();
+      const radius = parseFloat(document.getElementById("modalRadius").value);
+      if (!name || !pkg) return showToast("Name and package required");
+      const res = await fetch("/v1/apps", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          package_name: pkg,
+          allowed_origins: [pkg],
+          location_radius_km: radius,
+          platform: "android"
+        })
+      });
+      const data = await res.json();
+      closeCreate();
+      if (!data.success) return showToast(data.error || "Create failed");
+      document.getElementById("newPk").textContent = data.app.public_key;
+      document.getElementById("newSk").textContent = data.app.secret_key;
+      document.getElementById("keysOverlay").classList.add("open");
+      await fetchApps();
+    }
+    async function ping() {
+      try {
+        const res = await fetch("/v1/health");
+        const data = await res.json();
+        document.getElementById("statusLabel").textContent = data.ok ? "Android API live" : "API degraded";
+      } catch {
+        document.getElementById("statusLabel").textContent = "API offline";
+      }
+    }
+    let drawReady = false;
+    let drawing = false;
+    let strokes = [];
+    let currentStroke = null;
+    let samples = [];
+    const SAMPLE_NEED = 3;
+
+    function setFaceStatus(text, kind) {
+      const el = document.getElementById("faceStatus");
+      el.textContent = text;
+      el.className = "sheet-status" + (kind ? " " + kind : "");
+    }
+    function setDrawStatus(text, kind) {
+      const el = document.getElementById("drawStatus");
+      el.textContent = text;
+      el.className = "sheet-status" + (kind ? " " + kind : "");
+    }
+    function resetFace() {
+      const ring = document.getElementById("faceRing");
+      ring.className = "face-ring";
+      document.getElementById("faceBtn").disabled = false;
+      setFaceStatus("Switched to drawing on the right. Your app can offer both factors.");
+      showSection("quicklook");
+    }
+    async function tryFaceId() {
+      const ring = document.getElementById("faceRing");
+      const btn = document.getElementById("faceBtn");
+      btn.disabled = true;
+      ring.className = "face-ring scanning";
+      setFaceStatus("Waiting for Face ID / fingerprint / Windows Hello…");
+      if (!window.PublicKeyCredential) {
+        ring.className = "face-ring err";
+        btn.disabled = false;
+        setFaceStatus("This browser has no platform biometrics. On a phone this would open Face ID.", "err");
+        return;
+      }
+      try {
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const userId = crypto.getRandomValues(new Uint8Array(16));
+        await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: "AdaptiveAuth Quicklook", id: location.hostname },
+            user: { id: userId, name: "preview-user", displayName: "App user" },
+            pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+            authenticatorSelection: {
+              authenticatorAttachment: "platform",
+              userVerification: "required",
+              residentKey: "discouraged"
+            },
+            timeout: 60000
+          }
+        });
+        ring.className = "face-ring ok";
+        setFaceStatus("Biometric matched. This is the success state your user sees.", "ok");
+      } catch (err) {
+        ring.className = "face-ring err";
+        const name = err && err.name ? err.name : "Error";
+        if (name === "NotAllowedError") {
+          setFaceStatus("Prompt dismissed. Your user can retry up to 3 times.", "err");
+        } else {
+          setFaceStatus("Biometric not available here (" + name + "). On device this still shows Face ID.", "err");
+        }
+      }
+      btn.disabled = false;
+    }
+
+    function drawingTooSimple(raw) {
+      const points = raw.flat();
+      if (points.length < 15) return "Too short — draw a longer pattern.";
+      let len = 0;
+      for (let s = 0; s < raw.length; s++) {
+        for (let i = 1; i < raw[s].length; i++) {
+          const dx = raw[s][i].x - raw[s][i - 1].x;
+          const dy = raw[s][i].y - raw[s][i - 1].y;
+          len += Math.hypot(dx, dy);
+        }
+      }
+      if (len < 50) return "Too small — use more of the pad.";
+      const xs = points.map((p) => p.x);
+      const ys = points.map((p) => p.y);
+      const w = Math.max(...xs) - Math.min(...xs);
+      const h = Math.max(...ys) - Math.min(...ys);
+      if (h > 0 && w / h > 7) return "Too flat — add curves, not a straight line.";
+      return null;
+    }
+
+    function canvasPoint(canvas, e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height),
+        t: Date.now()
+      };
+    }
+    function updateDrawChrome() {
+      const n = samples.length;
+      document.getElementById("drawSubmit").disabled = strokes.length === 0;
+      document.getElementById("drawSubmit").textContent = n >= SAMPLE_NEED
+        ? "Verify drawing"
+        : "Save sample " + (n + 1) + " / " + SAMPLE_NEED;
+      document.getElementById("drawTitle").textContent = n >= SAMPLE_NEED ? "Redraw to verify" : "Enroll your drawing";
+      document.getElementById("drawSub").textContent = n >= SAMPLE_NEED
+        ? "This is the verify screen. The user redraws the enrolled pattern."
+        : "Draw the same secret pattern 3 times. This is what your user sees during setup.";
+      const dots = document.querySelectorAll("#drawDots span");
+      dots.forEach((dot, i) => {
+        dot.className = i < n ? "done" : (i === n ? "on" : "");
+      });
+    }
+    function clearDrawing() {
+      const canvas = document.getElementById("drawCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      strokes = [];
+      currentStroke = null;
+      canvas.classList.remove("active");
+      document.getElementById("drawSubmit").disabled = true;
+      setDrawStatus("Pad cleared.");
+    }
+    function submitDrawing() {
+      const reason = drawingTooSimple(strokes);
+      if (reason) {
+        setDrawStatus(reason, "err");
+        document.getElementById("drawSubmit").disabled = false;
+        return;
+      }
+      if (samples.length < SAMPLE_NEED) {
+        samples.push(JSON.parse(JSON.stringify(strokes)));
+        setDrawStatus("Sample " + samples.length + " saved. Draw the same shape again.", "ok");
+        clearDrawing();
+        updateDrawChrome();
+        return;
+      }
+      setDrawStatus("Pattern accepted. In production this returns a 2-minute signed token.", "ok");
+      document.getElementById("drawSubmit").disabled = false;
+    }
+    function initQuicklook() {
+      const canvas = document.getElementById("drawCanvas");
+      if (!canvas || drawReady) {
+        updateDrawChrome();
+        return;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = "#111827";
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        drawing = true;
+        canvas.classList.add("active");
+        const pt = canvasPoint(canvas, e);
+        currentStroke = [pt];
+        strokes.push(currentStroke);
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drawing || !currentStroke) return;
+        e.preventDefault();
+        const pt = canvasPoint(canvas, e);
+        currentStroke.push(pt);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        document.getElementById("drawSubmit").disabled = false;
+      });
+      const end = (e) => {
+        if (!drawing) return;
+        drawing = false;
+        try { canvas.releasePointerCapture(e.pointerId); } catch {}
+      };
+      canvas.addEventListener("pointerup", end);
+      canvas.addEventListener("pointerleave", end);
+      canvas.addEventListener("pointercancel", end);
+      drawReady = true;
+      updateDrawChrome();
+    }
+
+    fetchApps();
+    ping();
+  </script>
+</body>
+</html>

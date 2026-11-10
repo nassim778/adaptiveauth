@@ -1,0 +1,38 @@
+{
+  "name": "adaptive-auth-root",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AdaptiveAuth - Adaptive Second-Factor Authentication Backend-as-a-Service",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "scripts": {
+    "dev": "deno run --allow-all --env-file=.env src/server.ts",
+    "dev:server": "deno run --allow-all --env-file=.env src/server.ts",
+    "test": "deno test --allow-all --env-file=.env",
+    "test:integration": "deno run --allow-all --env-file=.env tests/dev_integration_test.ts",
+    "build": "node scripts/build-all.js"
+  },
+  "keywords": [
+    "mfa",
+    "2fa",
+    "adaptive-auth",
+    "webauthn",
+    "passkeys",
+    "biometrics",
+    "drawing",
+    "supabase"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^13.2.2",
+    "@supabase/supabase-js": "^2.118.0"
+  }
+}

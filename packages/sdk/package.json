@@ -1,0 +1,15 @@
+{
+  "name": "@adaptiveauth/sdk",
+  "version": "1.0.0",
+  "description": "AdaptiveAuth Client SDK with Shadow DOM Drawing Pad and WebAuthn Passkeys",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "unpkg": "dist/index.global.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs,iife --global-name YourSec --dts"
+  },
+  "keywords": ["adaptiveauth", "mfa", "webauthn", "drawing-pad", "shadow-dom"],
+  "author": "",
+  "license": "MIT"
+}

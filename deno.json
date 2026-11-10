@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "lib": ["deno.ns", "dom", "dom.iterable", "esnext"]
+  },
+  "test": {
+    "include": [
+      "supabase/functions/tests/*_test.ts",
+      "packages/server/tests/*test.ts",
+      "packages/sdk/tests/*test.ts"
+    ]
+  }
+}

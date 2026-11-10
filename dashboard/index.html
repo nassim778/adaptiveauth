@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AdaptiveAuth Console</title>
+  <meta name="description" content="Developer console for AdaptiveAuth: adaptive, location-aware second-factor authentication." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M16 7l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10v-5z' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f1f3f6; --border: #e3e6eb;
+      --text: #14181f; --muted: #5d6675; --accent: #0f766e; --accent-ink: #ffffff;
+      --accent-soft: #e6f4f2; --danger: #b42318; --danger-soft: #fdecea; --warn-soft: #fff6e0; --warn-ink: #7a5300;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius: 10px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1116; --surface: #161a21; --surface-2: #1d222b; --border: #2a303b;
+        --text: #e8ebf0; --muted: #9aa3b2; --accent: #2bb3a3; --accent-ink: #062320;
+        --accent-soft: #12302d; --danger: #f97066; --danger-soft: #3a1714; --warn-soft: #33290f; --warn-ink: #f5d48a;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    a { color: var(--accent); }
+    button, input { font: inherit; color: inherit; }
+    .hidden { display: none !important; }
+
+    header.top { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .top-inner { max-width: 1040px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: .2px; }
+    .brand svg { flex: none; }
+    nav.tabs { display: flex; gap: 4px; margin-left: 8px; }
+    nav.tabs button { background: none; border: 0; padding: 6px 10px; border-radius: 8px; color: var(--muted); cursor: pointer; }
+    nav.tabs button[aria-current="page"] { background: var(--surface-2); color: var(--text); }
+    .spacer { flex: 1; }
+    .who { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+
+    main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    h2 { font-size: 17px; margin: 0 0 12px; }
+    h3 { font-size: 15px; margin: 18px 0 8px; }
+    p.sub { color: var(--muted); margin: 0 0 20px; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .stack > * + * { margin-top: 16px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .btn { border: 1px solid var(--border); background: var(--surface); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+    .btn:hover { background: var(--surface-2); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+    .btn.primary:hover { filter: brightness(1.05); }
+    .btn.danger { color: var(--danger); }
+    .btn.small { padding: 4px 10px; font-size: 13px; }
+    .btn:disabled { opacity: .55; cursor: default; }
+    .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    input[type=text], input[type=email], input[type=password], input[type=number] {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+    }
+    input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .auth-wrap { max-width: 400px; margin: 48px auto; }
+    .auth-wrap .card { padding: 28px; }
+    .msg { padding: 10px 12px; border-radius: 8px; font-size: 14px; }
+    .msg.error { background: var(--danger-soft); color: var(--danger); }
+    .msg.ok { background: var(--accent-soft); color: var(--text); }
+    .msg.warn { background: var(--warn-soft); color: var(--warn-ink); }
+
+    .apps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .app-tile { text-align: left; cursor: pointer; display: block; width: 100%; }
+    .app-tile:hover { border-color: var(--accent); }
+    .app-tile .name { font-weight: 600; margin-bottom: 6px; }
+    .meta { color: var(--muted); font-size: 13px; }
+
+    .kv { display: grid; grid-template-columns: 140px 1fr; gap: 10px 16px; align-items: center; }
+    .mono { font-family: var(--mono); font-size: 13px; word-break: break-all; }
+    .keybox { display: flex; gap: 8px; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .keybox .mono { flex: 1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; }
+    .table-wrap { overflow-x: auto; }
+    .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); font-size: 12px; }
+    .pill.verified { background: var(--accent-soft); }
+    .pill.failed { background: var(--danger-soft); color: var(--danger); }
+
+    pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; margin: 8px 0 0; }
+    ol.steps { padding-left: 20px; } ol.steps li { margin-bottom: 6px; }
+
+    dialog { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); padding: 24px; width: min(520px, calc(100vw - 32px)); }
+    dialog::backdrop { background: rgba(0,0,0,.45); }
+
+    .ql-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }
+    .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; width: 100%; }
+    .seg button { flex: 1; border: 0; background: none; padding: 7px 10px; border-radius: 7px; cursor: pointer; color: var(--muted); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 600; }
+    .ql-stage { background: repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 10px, var(--bg) 10px, var(--bg) 20px); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px 16px; display: flex; justify-content: center; min-height: 460px; }
+    .ql-device { position: relative; width: 100%; max-width: 380px; }
+    .ql-result { margin-top: 12px; }
+    .ql-note { font-size: 13px; color: var(--muted); }
+
+    @media (max-width: 640px) {
+      .ql-layout { grid-template-columns: 1fr; }
+      .top-inner { flex-wrap: wrap; }
+      nav.tabs { margin-left: 0; order: 3; width: 100%; }
+      .who { max-width: 140px; }
+      .kv { grid-template-columns: 1fr; gap: 4px; }
+      .kv > label { margin-top: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M16 7l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10v-5z" fill="none" stroke="var(--accent-ink)" stroke-width="2"/></svg>
+        AdaptiveAuth
+      </div>
+      <nav class="tabs hidden" id="tabs" aria-label="Main">
+        <button data-tab="apps" aria-current="page">Apps</button>
+        <button data-tab="quicklook">Quicklook</button>
+        <button data-tab="docs">Quickstart</button>
+      </nav>
+      <div class="spacer"></div>
+      <span class="who hidden" id="who"></span>
+      <button class="btn small hidden" id="signout">Sign out</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- AUTH -->
+    <section id="view-auth" class="auth-wrap hidden">
+      <div class="card stack">
+        <div>
+          <h1 id="auth-title">Sign in</h1>
+          <p class="sub" id="auth-sub" style="margin:0">Add adaptive second-factor authentication to your app.</p>
+        </div>
+        <div id="auth-msg" class="msg hidden" role="status"></div>
+        <form id="auth-form" class="stack" novalidate>
+          <div>
+            <label for="email">Email</label>
+            <input type="email" id="email" autocomplete="email" required />
+          </div>
+          <div id="password-field">
+            <label for="password">Password</label>
+            <input type="password" id="password" autocomplete="current-password" minlength="8" required />
+            <div class="hint hidden" id="pw-hint">At least 8 characters.</div>
+          </div>
+          <button class="btn primary" type="submit" id="auth-submit" style="width:100%">Sign in</button>
+        </form>
+        <div class="row" style="justify-content:space-between; font-size:14px">
+          <button class="linkbtn" id="switch-mode">Create an account</button>
+          <button class="linkbtn" id="forgot">Forgot password?</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SET NEW PASSWORD (recovery) -->
+    <section id="view-recovery" class="auth-wrap hidden">
+      <div class="card stack">
+        <h1>Choose a new password</h1>
+        <div id="rec-msg" class="msg hidden" role="status"></div>
+        <form id="rec-form" class="stack">
+          <div>
+            <label for="new-password">New password</label>
+            <input type="password" id="new-password" autocomplete="new-password" minlength="8" required />
+          </div>
+          <button class="btn primary" type="submit" style="width:100%">Save password</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- APPS LIST -->
+    <section id="view-apps" class="hidden">
+      <div class="row" style="justify-content:space-between; margin-bottom:16px">
+        <div>
+          <h1>Your apps</h1>
+          <p class="sub" style="margin:0" id="apps-sub">Each app gets its own public and secret key.</p>
+        </div>
+        <button class="btn primary" id="new-app">New app</button>
+      </div>
+      <div id="apps-msg" class="msg hidden" role="status"></div>
+      <div id="apps-empty" class="card hidden">
+        <h2>No apps yet</h2>
+        <p class="meta" style="margin:0 0 14px">Create an app to get your API keys, then follow the Quickstart.</p>
+        <button class="btn primary" id="new-app-empty">Create your first app</button>
+      </div>
+      <div class="apps-grid" id="apps-grid"></div>
+    </section>
+
+    <!-- APP DETAIL -->
+    <section id="view-app" class="hidden stack">
+      <div class="row">
+        <button class="btn small" id="back">← All apps</button>
+      </div>
+      <div>
+        <h1 id="app-name"></h1>
+        <p class="sub" id="app-created" style="margin:0"></p>
+      </div>
+      <div id="app-msg" class="msg hidden" role="status"></div>
+
+      <div class="card stack">
+        <h2>API keys</h2>
+        <div class="kv">
+          <label>API URL</label>
+          <div class="keybox"><span class="mono" id="api-url"></span><button class="btn small" data-copy="api-url">Copy</button></div>
+          <label>Public key</label>
+          <div class="keybox"><span class="mono" id="app-pk"></span><button class="btn small" data-copy="app-pk">Copy</button></div>
+          <label>Secret key</label>
+          <div>
+            <div class="meta">Shown only once, when created or rotated. Keep it on your server.</div>
+            <button class="btn small danger" id="rotate" style="margin-top:8px">Rotate secret key…</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Settings</h2>
+        <form id="settings-form" class="stack">
+          <div>
+            <label for="set-name">Name</label>
+            <input type="text" id="set-name" maxlength="80" required />
+          </div>
+          <div>
+            <label for="set-origins">Allowed browser origins</label>
+            <input type="text" id="set-origins" placeholder="https://app.example.com, https://www.example.com" />
+            <div class="hint">Websites allowed to use the browser SDK with this public key. Exact origins only, https (http only for localhost). Native mobile apps don't need an entry.</div>
+          </div>
+          <div>
+            <label for="set-radius">Step-up radius (km)</label>
+            <input type="number" id="set-radius" min="1" max="20000" step="1" required />
+            <div class="hint">Logins farther than this from the user's last location require the second factor.</div>
+          </div>
+          <div class="row"><button class="btn primary" type="submit">Save settings</button></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Recent activity</h2>
+          <button class="btn small" id="refresh-activity">Refresh</button>
+        </div>
+        <h3>Sessions</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Created</th><th>Status</th><th>Method</th><th>Attempts</th></tr></thead>
+          <tbody id="sessions-body"></tbody>
+        </table></div>
+        <h3>Audit log</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Time</th><th>Event</th><th>Details</th></tr></thead>
+          <tbody id="logs-body"></tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <h2>Danger zone</h2>
+        <p class="meta" style="margin:0 0 12px">Deleting the app revokes both keys and removes its users, enrolled factors and history.</p>
+        <button class="btn danger" id="delete-app">Delete app…</button>
+      </div>
+    </section>
+
+    <!-- QUICKLOOK -->
+    <section id="view-quicklook" class="hidden stack">
+      <div>
+        <h1>Quicklook</h1>
+        <p class="sub" style="margin:0">See exactly what your users see. This is the real widget from the SDK, running locally: nothing is sent to your apps or counted in your activity.</p>
+      </div>
+      <div class="ql-layout">
+        <div class="card stack">
+          <div>
+            <label>Moment</label>
+            <div class="seg" role="group" aria-label="Moment" id="ql-flow">
+              <button data-value="enroll" aria-pressed="true">First login</button>
+              <button data-value="verify" aria-pressed="false">New location</button>
+            </div>
+            <div class="hint" id="ql-flow-hint"></div>
+          </div>
+          <div>
+            <label>Second factor</label>
+            <div class="seg" role="group" aria-label="Second factor" id="ql-factor">
+              <button data-value="drawing" aria-pressed="true">Drawing</button>
+              <button data-value="face" aria-pressed="false">Face ID</button>
+            </div>
+          </div>
+          <div class="ql-note" id="ql-explain"></div>
+          <div class="row">
+            <button class="btn small" id="ql-restart">Restart</button>
+            <button class="btn small" id="ql-reset">Forget enrolled pattern</button>
+          </div>
+        </div>
+        <div>
+          <div class="ql-stage"><div class="ql-device" id="ql-device"></div></div>
+          <div id="ql-result" class="msg hidden ql-result" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOCS -->
+    <section id="view-docs" class="hidden stack">
+      <div>
+        <h1>Quickstart</h1>
+        <p class="sub" style="margin:0">Three calls: your server asks for a decision, the user passes the step-up in the browser, your server verifies the result.</p>
+      </div>
+      <div class="card">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li>After the password check, your <b>server</b> calls <span class="mono">/create-session</span> with the user id and location.</li>
+          <li>The answer is <span class="mono">allow</span> (log them in), <span class="mono">enroll_required</span> (first time: they set up a factor) or <span class="mono">step_up</span> (unusual location: they must verify).</li>
+          <li>For enroll/step-up, your <b>web page</b> shows the AdaptiveAuth widget with the <span class="mono">sessionId</span>. On success it gives you a short-lived token.</li>
+          <li>Your <b>server</b> sends that token to <span class="mono">/verify-token</span>. Only log the user in if it returns <span class="mono">ok: true</span>. Each token works once.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>1. Server: ask for a decision</h2>
+        <p class="meta" style="margin:0">Node.js example. The secret key must only ever live on your server.</p>
+        <pre id="doc-server"></pre>
+      </div>
+      <div class="card">
+        <h2>2. Browser: show the widget</h2>
+        <p class="meta" style="margin:0">Add your site's origin to the app's allowed origins first.</p>
+        <pre id="doc-browser"></pre>
+      </div>
+      <div class="card">
+        <h2>3. Server: verify the token</h2>
+        <pre id="doc-verify"></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- New app dialog -->
+  <dialog id="dlg-new">
+    <form id="new-form" class="stack" method="dialog">
+      <h2>New app</h2>
+      <div id="new-msg" class="msg error hidden" role="alert"></div>
+      <div>
+        <label for="new-name">App name</label>
+        <input type="text" id="new-name" maxlength="80" required />
+      </div>
+      <div>
+        <label for="new-origins">Allowed browser origins (optional)</label>
+        <input type="text" id="new-origins" placeholder="https://app.example.com" />
+        <div class="hint">Comma-separated. You can change this later.</div>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" type="button" id="new-cancel">Cancel</button>
+        <button class="btn primary" type="submit" id="new-submit">Create app</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Show secret once -->
+  <dialog id="dlg-secret">
+    <div class="stack">
+      <h2 id="secret-title">Save your secret key</h2>
+      <div class="msg warn">This is the only time the secret key is shown. Store it in your server's environment (for example <span class="mono">ADAPTIVE_AUTH_SECRET_KEY</span>). Never put it in a website or mobile app.</div>
+      <div class="kv" id="secret-pk-row">
+        <label>Public key</label>
+        <div class="keybox"><span class="mono" id="secret-pk"></span><button class="btn small" data-copy="secret-pk">Copy</button></div>
+      </div>
+      <div class="kv">
+        <label>Secret key</label>
+        <div class="keybox"><span class="mono" id="secret-sk"></span><button class="btn small" data-copy="secret-sk">Copy</button></div>
+      </div>
+      <label class="row" style="color:var(--text)"><input type="checkbox" id="secret-ack" /> I've saved the secret key</label>
+      <div class="row" style="justify-content:flex-end"><button class="btn primary" id="secret-done" disabled>Done</button></div>
+    </div>
+  </dialog>
+
+  <!-- Confirm dialog -->
+  <dialog id="dlg-confirm">
+    <div class="stack">
+      <h2 id="confirm-title"></h2>
+      <p class="meta" id="confirm-body" style="margin:0"></p>
+      <div id="confirm-type-wrap">
+        <label for="confirm-input" id="confirm-label"></label>
+        <input type="text" id="confirm-input" autocomplete="off" />
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn" id="confirm-cancel">Cancel</button>
+        <button class="btn primary" id="confirm-ok"></button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

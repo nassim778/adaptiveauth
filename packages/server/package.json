@@ -1,0 +1,14 @@
+{
+  "name": "@adaptiveauth/server",
+  "version": "1.0.0",
+  "description": "AdaptiveAuth Server SDK for developer backends",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "scripts": {
+    "build": "node --loader ts-node/esm -e \"\" 2>/dev/null || tsc -p tsconfig.json"
+  },
+  "keywords": ["adaptiveauth", "security", "mfa", "2fa"],
+  "author": "",
+  "license": "MIT"
+}

@@ -1,0 +1,31 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Secrets & local config
+.env
+.env.*
+!.env.example
+
+# Dependencies & build output
+node_modules/
+
+# Tooling caches & local state
+.wrangler/
+supabase/.temp/
+supabase/.branches/
+.idea/
+app/build/
+*.log
