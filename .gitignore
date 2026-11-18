@@ -40,3 +40,4 @@ isg-portal/android/local.properties
 isg-portal/android/.idea/
 *.keystore
 *.jks
+deploy-manual/

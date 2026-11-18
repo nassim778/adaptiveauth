@@ -18,6 +18,7 @@ let recovering = false;
 // ---------- helpers ----------
 function show(view) {
   for (const v of views) $(`view-${v}`).classList.toggle("hidden", v !== view);
+  $("auth-layout").classList.toggle("hidden", view !== "auth"); // sign-in card + product pitch
   const signedIn = Boolean(session) && view !== "recovery";
   $("tabs").classList.toggle("hidden", !signedIn);
   $("who").classList.toggle("hidden", !signedIn);
@@ -248,13 +249,38 @@ function renderApps(limit) {
   $("apps-empty").classList.toggle("hidden", apps.length > 0);
   $("new-app").disabled = apps.length >= limit;
   for (const app of apps) {
-    const origins = app.allowed_origins.length ? app.allowed_origins.join(", ") : "No browser origins yet";
     grid.append(el("button", { class: "card app-tile", onclick: () => openApp(app.id) },
-      el("div", { class: "name" }, app.name),
-      el("div", { class: "meta mono" }, app.public_key),
-      el("div", { class: "meta", style: "margin-top:6px" }, origins),
+      el("div", { class: "tile-top" },
+        el("div", { class: "avatar", "aria-hidden": "true" }, initial(app.name)),
+        el("div", {},
+          el("div", { class: "name" }, app.name),
+          el("div", { class: "meta" }, `Created ${fmtDay(app.created_at)}`),
+        ),
+      ),
+      el("div", { class: "pk", title: app.public_key }, app.public_key),
+      appChips(app),
     ));
   }
+}
+
+function initial(name) {
+  return (name.trim()[0] || "?").toUpperCase();
+}
+
+function fmtDay(iso) {
+  try { return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); } catch { return iso; }
+}
+
+// Small summary badges: radius, websites, Android passkeys
+function appChips(app) {
+  const web = app.allowed_origins.filter((o) => !o.startsWith("android:"));
+  const android = app.allowed_origins.length - web.length;
+  return el("div", { class: "chips" },
+    el("span", { class: "chip" }, `${app.location_radius_km} km radius`),
+    ...(web.length ? [el("span", { class: "chip accent" }, `${web.length} website${web.length > 1 ? "s" : ""}`)] : []),
+    ...(app.allowed_origins.length ? [] : [el("span", { class: "chip warn" }, "No origins yet")]),
+    ...(android ? [el("span", { class: "chip accent" }, app.passkey_rp_id ? "Android passkeys" : "Android: set passkey domain")] : []),
+  );
 }
 
 function openNewDialog() {
@@ -291,7 +317,9 @@ function openApp(id) {
   if (!currentApp) return loadApps();
   message("app-msg", "");
   $("app-name").textContent = currentApp.name;
-  $("app-created").textContent = `Created ${fmtDate(currentApp.created_at)}`;
+  $("app-created").textContent = `Created ${fmtDay(currentApp.created_at)}`;
+  $("app-avatar").textContent = initial(currentApp.name);
+  $("app-chips").replaceChildren(...appChips(currentApp).children);
   $("api-url").textContent = API_URL;
   $("app-pk").textContent = currentApp.public_key;
   $("set-name").value = currentApp.name;
@@ -437,6 +465,8 @@ $("settings-form").addEventListener("submit", (e) => {
       });
       Object.assign(currentApp, res.app);
       $("app-name").textContent = currentApp.name;
+      $("app-avatar").textContent = initial(currentApp.name);
+      $("app-chips").replaceChildren(...appChips(currentApp).children);
       $("set-origins").value = currentApp.allowed_origins.join(", ");
       $("set-rpid").value = currentApp.passkey_rp_id || "";
       renderAiPrompt();
@@ -485,9 +515,15 @@ async function loadActivity() {
   const sBody = $("sessions-body");
   const lBody = $("logs-body");
   sBody.replaceChildren(el("tr", {}, el("td", { colspan: "4", class: "meta" }, "Loading…")));
+  for (const id of ["stat-total", "stat-verified", "stat-waiting", "stat-failed"]) $(id).textContent = "–";
   lBody.replaceChildren();
   try {
     const { sessions, logs } = await api("activity", { app_id: currentApp.id });
+    const count = (...statuses) => sessions.filter((s) => statuses.includes(s.status)).length;
+    $("stat-total").textContent = sessions.length;
+    $("stat-verified").textContent = count("verified");
+    $("stat-waiting").textContent = count("pending", "step_up_required");
+    $("stat-failed").textContent = count("failed", "expired");
     sBody.replaceChildren();
     if (!sessions.length) sBody.append(el("tr", {}, el("td", { colspan: "4", class: "meta" }, "No sessions yet.")));
     for (const s of sessions) {
