@@ -6,7 +6,7 @@ import { db } from "../_shared/db.ts";
 import { checkIpRateLimit, getClientIp } from "../_shared/rate_limit.ts";
 import { getCorsHeaders, getPreflightHeaders, rejectDisallowedOrigin } from "../_shared/cors.ts";
 import { base64UrlEncode } from "../_shared/crypto.ts";
-import { rpIdFromOrigin } from "../_shared/webauthn.ts";
+import { passkeyContext } from "../_shared/webauthn.ts";
 
 export async function handleEnrollStart(req: Request): Promise<Response> {
   const origin = req.headers.get("Origin");
@@ -96,14 +96,15 @@ export async function handleEnrollStart(req: Request): Promise<Response> {
     }
 
     if (factor === "face") {
-      // Passkeys are bound to the browser origin's hostname (RP ID)
-      const rpId = rpIdFromOrigin(origin);
-      if (!rpId) {
-        return new Response(JSON.stringify({ error: "Passkey enrollment requires a browser Origin listed in allowed_origins" }), {
+      // Passkeys are bound to an RP ID: the browser origin's hostname, or the app's passkey domain
+      const ctx = passkeyContext(origin, app);
+      if (!ctx.ok) {
+        return new Response(JSON.stringify({ error: ctx.error }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      const rpId = ctx.rpId;
 
       // Generate random 32-byte challenge
       const challengeBytes = new Uint8Array(32);

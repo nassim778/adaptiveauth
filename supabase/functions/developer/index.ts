@@ -14,6 +14,7 @@ import { db, type PublicAppRecord } from "../_shared/db.ts";
 import { extractBearerToken, generateApiKeys, generateSecretKey, hashSecretKey } from "../_shared/auth.ts";
 import { getPublicCorsHeaders } from "../_shared/cors.ts";
 import { checkIpRateLimit, getClientIp } from "../_shared/rate_limit.ts";
+import { ANDROID_ORIGIN_PREFIX } from "../_shared/webauthn.ts";
 
 export const MAX_APPS_PER_DEVELOPER = 5;
 const MAX_ORIGINS = 10;
@@ -36,6 +37,13 @@ export function validateOrigins(input: unknown): { origins?: string[]; error?: s
   const out: string[] = [];
   for (const raw of input) {
     if (typeof raw !== "string") return { error: "Each origin must be a string" };
+    // Native Android app identity: android:apk-key-hash:<base64url SHA-256 of the signing certificate>
+    if (raw.trim().startsWith(ANDROID_ORIGIN_PREFIX)) {
+      const value = raw.trim();
+      if (!/^android:apk-key-hash:[A-Za-z0-9_-]{43}$/.test(value)) return { error: `Invalid Android app signature: ${raw}` };
+      if (!out.includes(value)) out.push(value);
+      continue;
+    }
     const value = raw.trim().replace(/\/+$/, "");
     let url: URL;
     try {
@@ -57,6 +65,17 @@ function validateName(input: unknown): string | null {
   if (typeof input !== "string") return null;
   const name = input.trim();
   return name.length >= 1 && name.length <= 80 ? name : null;
+}
+
+// Passkey domain for native apps: a plain hostname (it must serve /.well-known/assetlinks.json)
+export function validateRpId(input: unknown): { value?: string | null; error?: string } {
+  if (input === null || input === "") return { value: null };
+  if (typeof input !== "string") return { error: "passkey_rp_id must be a domain name" };
+  const v = input.trim().toLowerCase();
+  if (v.length > 253 || !/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(v)) {
+    return { error: "Passkey domain must be a hostname like auth.example.com" };
+  }
+  return { value: v };
 }
 
 function validateRadius(input: unknown): number | null {
@@ -121,7 +140,12 @@ export async function handleDeveloper(req: Request): Promise<Response> {
     if (!app) return json(404, { error: "App not found" });
 
     if (action === "update_app") {
-      const updates: { name?: string; allowed_origins?: string[]; location_radius_km?: number } = {};
+      const updates: { name?: string; allowed_origins?: string[]; location_radius_km?: number; passkey_rp_id?: string | null } = {};
+      if (body.passkey_rp_id !== undefined) {
+        const { value, error } = validateRpId(body.passkey_rp_id);
+        if (error) return json(400, { error });
+        updates.passkey_rp_id = value ?? null;
+      }
       if (body.name !== undefined) {
         const name = validateName(body.name);
         if (!name) return json(400, { error: "name must be 1-80 characters" });

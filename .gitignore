@@ -29,3 +29,14 @@ supabase/.branches/
 .idea/
 app/build/
 *.log
+
+# ISG portal local secrets & builds
+isg-portal/backend/.dev.vars
+isg-portal/backend/.wrangler/
+isg-portal/android/.gradle/
+isg-portal/android/app/build/
+isg-portal/android/build/
+isg-portal/android/local.properties
+isg-portal/android/.idea/
+*.keystore
+*.jks

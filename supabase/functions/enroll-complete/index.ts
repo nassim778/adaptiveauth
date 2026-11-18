@@ -7,7 +7,7 @@ import { checkIpRateLimit, getClientIp } from "../_shared/rate_limit.ts";
 import { getCorsHeaders, getPreflightHeaders, rejectDisallowedOrigin } from "../_shared/cors.ts";
 import { createEnrollmentTemplate } from "../_shared/drawing.ts";
 import { signAdaptiveToken } from "../_shared/crypto.ts";
-import { rpIdFromOrigin, verifyPasskeyRegistration } from "../_shared/webauthn.ts";
+import { passkeyContext, verifyPasskeyRegistration } from "../_shared/webauthn.ts";
 
 export async function handleEnrollComplete(req: Request): Promise<Response> {
   const origin = req.headers.get("Origin");
@@ -97,9 +97,15 @@ export async function handleEnrollComplete(req: Request): Promise<Response> {
         });
       }
 
-      const rpId = rpIdFromOrigin(origin);
-      if (!origin || !rpId || !session.challenge) {
-        return new Response(JSON.stringify({ error: "Call /enroll-start from an allowed browser origin first" }), {
+      const ctx = passkeyContext(origin, app);
+      if (!ctx.ok) {
+        return new Response(JSON.stringify({ error: ctx.error }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (!session.challenge) {
+        return new Response(JSON.stringify({ error: "Call /enroll-start first" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -109,7 +115,7 @@ export async function handleEnrollComplete(req: Request): Promise<Response> {
       const expectedChallenge = session.challenge;
       await db.updateSession(session.id, { challenge: null });
 
-      const registration = await verifyPasskeyRegistration(credential, expectedChallenge, origin, rpId);
+      const registration = await verifyPasskeyRegistration(credential, expectedChallenge, ctx.origins, ctx.rpId);
       if (!registration.ok) {
         await db.logAudit(app.id, "enroll.face_id.rejected", { userId: user.external_user_id, reason: registration.error });
         return new Response(JSON.stringify({ error: registration.error }), {

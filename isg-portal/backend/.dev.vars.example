@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `npx wrangler dev` (local only, never commit .dev.vars)
+ADAPTIVE_AUTH_SECRET_KEY=sk_live_...
+SESSION_SECRET=change-me-to-a-long-random-string

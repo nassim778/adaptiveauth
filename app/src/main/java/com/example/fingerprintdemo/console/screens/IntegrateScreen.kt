@@ -30,7 +30,7 @@ import com.example.fingerprintdemo.ui.theme.Muted
 fun IntegrateScreen(state: ConsoleUiState) {
     val context = LocalContext.current
     val pk = state.selected?.publicKey ?: "pk_live_YOUR_KEY"
-    val url = state.emulatorFunctionsUrl
+    val url = com.example.fingerprintdemo.console.Backend.FUNCTIONS_URL
     val kotlin = """
 object AdaptiveAuth {
     const val API_URL = "$url"
@@ -61,7 +61,7 @@ const res = await fetch("$url/create-session", {
         )
         ConsoleCard {
             Text("Drop into your Android app", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text("No extra Gradle dependency. Emulator localhost is 10.0.2.2.", color = Muted, fontSize = 12.sp)
+            Text("No extra Gradle dependency. Only the public key ships in the app.", color = Muted, fontSize = 12.sp)
             CodeBlock(kotlin)
             PrimaryButton("Copy Kotlin") { copy(context, kotlin) }
         }

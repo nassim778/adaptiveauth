@@ -6,7 +6,7 @@ import { db } from "../_shared/db.ts";
 import { getCorsHeaders, getPreflightHeaders, rejectDisallowedOrigin } from "../_shared/cors.ts";
 import { verifyDrawing } from "../_shared/drawing.ts";
 import { signAdaptiveToken } from "../_shared/crypto.ts";
-import { rpIdFromOrigin, verifyPasskeyAssertion } from "../_shared/webauthn.ts";
+import { passkeyContext, verifyPasskeyAssertion } from "../_shared/webauthn.ts";
 import { isUserLockedOut, recordFailedAttempt, clearFailedAttempts, checkIpRateLimit, getClientIp } from "../_shared/rate_limit.ts";
 
 export async function handleVerifyComplete(req: Request): Promise<Response> {
@@ -105,12 +105,14 @@ export async function handleVerifyComplete(req: Request): Promise<Response> {
 
     // 1. WebAuthn Face ID / Passkey Verification (cryptographic signature check)
     if (method === "face") {
-      const rpId = rpIdFromOrigin(origin);
+      const ctx = passkeyContext(origin, app);
       const expectedChallenge = session.challenge;
       if (!credential || !credential.id || !credential.response) {
         failureReason = "WebAuthn credential assertion response missing";
-      } else if (!origin || !rpId || !expectedChallenge) {
-        failureReason = "Call /verify-start from an allowed browser origin first";
+      } else if (!ctx.ok) {
+        failureReason = ctx.error;
+      } else if (!expectedChallenge) {
+        failureReason = "Call /verify-start first";
       } else {
         // Challenge is single-use: clear it before verifying so it can never be replayed
         await db.updateSession(session.id, { challenge: null });
@@ -118,7 +120,7 @@ export async function handleVerifyComplete(req: Request): Promise<Response> {
         if (!storedCred || storedCred.app_user_id !== user.id) {
           failureReason = "Unknown or unmatched credential for this user";
         } else {
-          const assertion = await verifyPasskeyAssertion(credential, storedCred, expectedChallenge, origin, rpId);
+          const assertion = await verifyPasskeyAssertion(credential, storedCred, expectedChallenge, ctx.origins, ctx.rpId);
           if (assertion.ok) {
             await db.updateWebAuthnCounter(storedCred.credential_id, assertion.newCounter);
             verified = true;

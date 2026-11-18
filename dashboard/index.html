@@ -268,9 +268,14 @@
             <input type="text" id="set-name" maxlength="80" required />
           </div>
           <div>
-            <label for="set-origins">Allowed browser origins</label>
-            <input type="text" id="set-origins" placeholder="https://app.example.com, https://www.example.com" />
-            <div class="hint">Websites allowed to use the browser SDK with this public key. Exact origins only, https (http only for localhost). Native mobile apps don't need an entry.</div>
+            <label for="set-origins">Allowed origins</label>
+            <input type="text" id="set-origins" placeholder="https://app.example.com, android:apk-key-hash:..." />
+            <div class="hint">Websites allowed to use the browser SDK with this public key. Exact origins only, https (http only for localhost). Native mobile apps only need an entry for passkeys: add <code>android:apk-key-hash:</code> followed by the base64url SHA-256 of the app's signing certificate.</div>
+          </div>
+          <div>
+            <label for="set-rpid">Passkey domain (native apps)</label>
+            <input type="text" id="set-rpid" placeholder="auth.example.com" autocomplete="off" spellcheck="false" />
+            <div class="hint">Only needed for passkeys in an Android app. This domain must serve <code>/.well-known/assetlinks.json</code> that lists your app. Leave empty for websites.</div>
           </div>
           <div>
             <label for="set-radius">Step-up radius (km)</label>

@@ -12,6 +12,7 @@ export interface AppRecord {
   location_radius_km: number;
   created_at: string;
   owner_id?: string | null;
+  passkey_rp_id?: string | null; // domain for native-app passkeys (serves assetlinks.json)
 }
 
 export type PublicAppRecord = Omit<AppRecord, "secret_key_hash">;
@@ -608,7 +609,7 @@ export const db = {
     if (supabase) {
       const { data, error } = await supabase
         .from("apps")
-        .select("id,name,public_key,allowed_origins,location_radius_km,created_at,owner_id")
+        .select("id,name,public_key,allowed_origins,location_radius_km,created_at,owner_id,passkey_rp_id")
         .eq("owner_id", ownerId)
         .order("created_at", { ascending: false });
       if (error) throw new Error(`Supabase error listing apps: ${error.message}`);
@@ -621,7 +622,7 @@ export const db = {
 
   async updateApp(
     appId: string,
-    updates: Partial<Pick<AppRecord, "name" | "allowed_origins" | "location_radius_km" | "secret_key_hash">>
+    updates: Partial<Pick<AppRecord, "name" | "allowed_origins" | "location_radius_km" | "secret_key_hash" | "passkey_rp_id">>
   ): Promise<PublicAppRecord | null> {
     const supabase = getSupabaseClient();
     if (supabase) {
@@ -629,7 +630,7 @@ export const db = {
         .from("apps")
         .update(updates)
         .eq("id", appId)
-        .select("id,name,public_key,allowed_origins,location_radius_km,created_at,owner_id")
+        .select("id,name,public_key,allowed_origins,location_radius_km,created_at,owner_id,passkey_rp_id")
         .maybeSingle();
       if (error) throw new Error(`Supabase error updating app: ${error.message}`);
       return (data as PublicAppRecord) || null;

@@ -5,6 +5,35 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 
+/** Unlocks the console with fingerprint / face or the phone's screen lock. */
+fun promptUnlock(
+    activity: FragmentActivity,
+    authenticators: Int,
+    onSuccess: () -> Unit,
+    onError: (String) -> Unit,
+) {
+    val prompt = BiometricPrompt(
+        activity,
+        ContextCompat.getMainExecutor(activity),
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                if (errorCode != BiometricPrompt.ERROR_USER_CANCELED && errorCode != BiometricPrompt.ERROR_CANCELED) {
+                    onError(errString.toString())
+                }
+            }
+            // onAuthenticationFailed: the system prompt already shows "not recognized" and lets them retry
+        },
+    )
+    prompt.authenticate(
+        BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock AdaptiveAuth")
+            .setSubtitle("Confirm it's you to manage your apps")
+            .setAllowedAuthenticators(authenticators) // includes DEVICE_CREDENTIAL, so no negative button
+            .build(),
+    )
+}
+
 fun promptBiometric(
     activity: FragmentActivity,
     onSuccess: () -> Unit,

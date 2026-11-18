@@ -73,6 +73,13 @@ fun CopyRow(label: String, hint: String, value: String) {
     }
 }
 
+/** "2026-11-18T10:05:31.123+00:00" -> "2026-11-18" */
+fun shortDate(iso: String): String = iso.take(10)
+
+/** "2026-11-18T10:05:31.123+00:00" -> "2026-11-18 10:05 UTC" (timestamps from the API are UTC) */
+fun shortDateTime(iso: String): String =
+    if (iso.length >= 16) iso.take(10) + " " + iso.substring(11, 16) + " UTC" else iso
+
 fun copy(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(ClipData.newPlainText("AdaptiveAuth", text))

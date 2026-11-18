@@ -12,7 +12,7 @@ import type {
   RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 import { base64UrlDecode, base64UrlEncode } from "./crypto.ts";
-import type { WebAuthnCredentialRecord } from "./db.ts";
+import type { AppRecord, WebAuthnCredentialRecord } from "./db.ts";
 
 // Derives the Relying Party ID from the browser Origin (e.g. https://app.example.com -> app.example.com).
 export function rpIdFromOrigin(origin: string | null): string | null {
@@ -22,6 +22,33 @@ export function rpIdFromOrigin(origin: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+export const ANDROID_ORIGIN_PREFIX = "android:apk-key-hash:";
+
+/**
+ * Where a passkey ceremony is allowed to come from.
+ * - Browser: the page's Origin; the RP ID is its hostname.
+ * - Native Android app (no Origin header): the app's signing-certificate origins
+ *   ("android:apk-key-hash:...") listed in allowed_origins, and the app's passkey_rp_id
+ *   (a domain that publishes /.well-known/assetlinks.json for the app).
+ */
+export function passkeyContext(
+  origin: string | null,
+  app: Pick<AppRecord, "allowed_origins" | "passkey_rp_id">
+): { ok: true; rpId: string; origins: string[] } | { ok: false; error: string } {
+  if (origin) {
+    const rpId = rpIdFromOrigin(origin);
+    return rpId ? { ok: true, rpId, origins: [origin] } : { ok: false, error: "Invalid Origin" };
+  }
+  const androidOrigins = app.allowed_origins.filter((o) => o.startsWith(ANDROID_ORIGIN_PREFIX));
+  if (!app.passkey_rp_id || androidOrigins.length === 0) {
+    return {
+      ok: false,
+      error: "Passkeys from a mobile app need an Android app signature (android:apk-key-hash:...) in allowed origins and a passkey domain, set in the AdaptiveAuth console",
+    };
+  }
+  return { ok: true, rpId: app.passkey_rp_id, origins: androidOrigins };
 }
 
 export interface VerifiedRegistration {
@@ -34,7 +61,7 @@ export interface VerifiedRegistration {
 export async function verifyPasskeyRegistration(
   credential: unknown,
   expectedChallenge: string,
-  origin: string,
+  origin: string | string[],
   rpId: string
 ): Promise<{ ok: true; value: VerifiedRegistration } | { ok: false; error: string }> {
   try {
@@ -69,7 +96,7 @@ export async function verifyPasskeyAssertion(
   credential: unknown,
   stored: WebAuthnCredentialRecord,
   expectedChallenge: string,
-  origin: string,
+  origin: string | string[],
   rpId: string
 ): Promise<{ ok: true; newCounter: number } | { ok: false; error: string }> {
   let publicKey: Uint8Array;

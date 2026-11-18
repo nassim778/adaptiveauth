@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Graduation cap inside a shield, within the 72dp adaptive-icon safe zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="4"
+        android:pathData="M54,26 L78,35 L78,52 C78,67 68,78 54,83 C40,78 30,67 30,52 L30,35 Z" />
+    <path android:fillColor="#F2B705"
+        android:pathData="M54,42 L72,50 L54,58 L36,50 Z" />
+    <path android:fillColor="#F2B705"
+        android:pathData="M43,55 L43,63 C43,66 48,69 54,69 C60,69 65,66 65,63 L65,55 L54,60 Z" />
+</vector>

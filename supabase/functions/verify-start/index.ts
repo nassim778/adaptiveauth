@@ -5,7 +5,7 @@ import { extractPublicKey } from "../_shared/auth.ts";
 import { db } from "../_shared/db.ts";
 import { getCorsHeaders, getPreflightHeaders, rejectDisallowedOrigin } from "../_shared/cors.ts";
 import { base64UrlEncode } from "../_shared/crypto.ts";
-import { rpIdFromOrigin } from "../_shared/webauthn.ts";
+import { passkeyContext } from "../_shared/webauthn.ts";
 import { isUserLockedOut, checkIpRateLimit, getClientIp } from "../_shared/rate_limit.ts";
 
 export async function handleVerifyStart(req: Request): Promise<Response> {
@@ -108,13 +108,14 @@ export async function handleVerifyStart(req: Request): Promise<Response> {
         });
       }
 
-      const rpId = rpIdFromOrigin(origin);
-      if (!rpId) {
-        return new Response(JSON.stringify({ error: "Passkey verification requires a browser Origin listed in allowed_origins" }), {
+      const ctx = passkeyContext(origin, app);
+      if (!ctx.ok) {
+        return new Response(JSON.stringify({ error: ctx.error }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      const rpId = ctx.rpId;
 
       const challengeBytes = new Uint8Array(32);
       crypto.getRandomValues(challengeBytes);

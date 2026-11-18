@@ -297,6 +297,7 @@ function openApp(id) {
   $("set-name").value = currentApp.name;
   $("set-origins").value = currentApp.allowed_origins.join(", ");
   $("set-radius").value = currentApp.location_radius_km;
+  $("set-rpid").value = currentApp.passkey_rp_id || "";
   renderAiPrompt();
   show("app");
   loadActivity();
@@ -432,10 +433,12 @@ $("settings-form").addEventListener("submit", (e) => {
         name: $("set-name").value.trim(),
         allowed_origins: parseOrigins($("set-origins").value),
         location_radius_km: Number($("set-radius").value),
+        passkey_rp_id: $("set-rpid").value.trim() || null,
       });
       Object.assign(currentApp, res.app);
       $("app-name").textContent = currentApp.name;
       $("set-origins").value = currentApp.allowed_origins.join(", ");
+      $("set-rpid").value = currentApp.passkey_rp_id || "";
       renderAiPrompt();
       message("app-msg", "Settings saved.", "ok");
     } catch (err) {

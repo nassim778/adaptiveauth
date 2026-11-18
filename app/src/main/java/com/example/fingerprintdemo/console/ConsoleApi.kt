@@ -2,105 +2,100 @@ package com.example.fingerprintdemo.console
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 
-class ConsoleApi(private val origin: String) {
-    fun health(): HealthStatus {
-        val json = JSONObject(get("/v1/health"))
-        return HealthStatus(
-            ok = json.optBoolean("ok", false),
-            platform = json.optString("platform", "android"),
+/**
+ * The developer API (POST /functions/v1/developer), the same one the web console uses.
+ * Every call carries the developer's Supabase access token. Blocking: call from Dispatchers.IO.
+ */
+class ConsoleApi(private val accessToken: () -> String) {
+    data class AppList(val apps: List<TenantApp>, val limit: Int)
+    data class Created(val app: TenantApp, val secretKey: String)
+
+    fun listApps(): AppList {
+        val res = call("list_apps")
+        return AppList(parseApps(res.optJSONArray("apps")), res.optInt("limit", 5))
+    }
+
+    fun createApp(name: String, origins: List<String>, radiusKm: Double): Created {
+        val res = call("create_app") {
+            put("name", name)
+            put("allowed_origins", JSONArray(origins))
+            put("location_radius_km", radiusKm)
+        }
+        val app = res.getJSONObject("app")
+        return Created(parseApp(app), app.getString("secret_key"))
+    }
+
+    /** Only the non-null arguments are changed. passkeyRpId = "" clears the passkey domain. */
+    fun updateApp(
+        appId: String,
+        name: String? = null,
+        origins: List<String>? = null,
+        radiusKm: Double? = null,
+        passkeyRpId: String? = null,
+    ): TenantApp {
+        val res = call("update_app") {
+            put("app_id", appId)
+            name?.let { put("name", it) }
+            origins?.let { put("allowed_origins", JSONArray(it)) }
+            radiusKm?.let { put("location_radius_km", it) }
+            passkeyRpId?.let { put("passkey_rp_id", if (it.isBlank()) JSONObject.NULL else it) }
+        }
+        return parseApp(res.getJSONObject("app"))
+    }
+
+    fun rotateSecret(appId: String): String = call("rotate_secret") { put("app_id", appId) }.getString("secret_key")
+
+    fun deleteApp(appId: String) {
+        call("delete_app") { put("app_id", appId) }
+    }
+
+    fun activity(appId: String): Activity {
+        val res = call("activity") { put("app_id", appId) }
+        val sessions = res.optJSONArray("sessions").objects().map {
+            UserSession(
+                id = it.optString("id"),
+                appUserId = it.optString("app_user_id"),
+                status = it.optString("status"),
+                method = it.optString("method").takeIf { m -> m.isNotBlank() && m != "null" },
+                attempts = it.optInt("attempts"),
+                createdAt = it.optString("created_at"),
+            )
+        }
+        val events = res.optJSONArray("logs").objects().map {
+            AuditEvent(
+                event = it.optString("event"),
+                metadata = it.optJSONObject("metadata")?.takeIf { m -> m.length() > 0 }?.toString(2).orEmpty(),
+                createdAt = it.optString("created_at"),
+            )
+        }
+        return Activity(sessions, events)
+    }
+
+    private fun call(action: String, params: JSONObject.() -> Unit = {}): JSONObject {
+        val body = JSONObject().put("action", action).apply(params)
+        return JsonHttp.post(
+            "${Backend.FUNCTIONS_URL}/developer",
+            body,
+            mapOf("Authorization" to "Bearer ${accessToken()}"),
         )
     }
 
-    fun listApps(): List<TenantApp> {
-        val json = JSONObject(get("/v1/apps"))
-        val arr = json.optJSONArray("apps") ?: JSONArray()
-        return (0 until arr.length()).map { i -> parseApp(arr.getJSONObject(i)) }
-    }
-
-    fun createApp(name: String, packageName: String, radiusKm: Double): TenantApp {
-        val body = JSONObject()
-            .put("name", name)
-            .put("package_name", packageName)
-            .put("allowed_origins", JSONArray().put(packageName))
-            .put("location_radius_km", radiusKm)
-            .put("platform", "android")
-        val json = JSONObject(post("/v1/apps", body.toString()))
-        if (!json.optBoolean("success", false)) {
-            throw IllegalStateException(json.optString("error", "Create failed"))
-        }
-        return parseApp(json.getJSONObject("app"))
-    }
-
-    fun listSessions(appId: String?): List<AuthSession> {
-        val path = if (appId.isNullOrBlank()) "/v1/sessions" else "/v1/sessions?app_id=$appId"
-        val json = JSONObject(get(path))
-        val arr = json.optJSONArray("sessions") ?: JSONArray()
-        return (0 until arr.length()).map { i ->
-            val row = arr.getJSONObject(i)
-            AuthSession(
-                id = row.optString("id"),
-                appUserId = row.optString("app_user_id"),
-                status = row.optString("status"),
-                method = row.optString("method", "pending"),
-                attempts = row.optInt("attempts"),
-                createdAt = row.optString("created_at"),
-            )
-        }
-    }
-
-    fun listAudit(appId: String?): List<AuditEvent> {
-        val path = if (appId.isNullOrBlank()) "/v1/audit-log" else "/v1/audit-log?app_id=$appId"
-        val json = JSONObject(get(path))
-        val arr = json.optJSONArray("logs") ?: JSONArray()
-        return (0 until arr.length()).map { i ->
-            val row = arr.getJSONObject(i)
-            AuditEvent(
-                event = row.optString("event"),
-                metadata = row.opt("metadata")?.toString() ?: "{}",
-                createdAt = row.optString("created_at"),
-            )
-        }
-    }
+    private fun parseApps(arr: JSONArray?) = arr.objects().map(::parseApp)
 
     private fun parseApp(row: JSONObject): TenantApp {
-        val originsJson = row.optJSONArray("allowed_origins") ?: JSONArray()
-        val origins = (0 until originsJson.length()).map { originsJson.getString(it) }
+        val origins = row.optJSONArray("allowed_origins")
         return TenantApp(
             id = row.optString("id"),
             name = row.optString("name"),
             publicKey = row.optString("public_key"),
-            allowedOrigins = origins,
+            allowedOrigins = (0 until (origins?.length() ?: 0)).map { origins!!.getString(it) },
             locationRadiusKm = row.optDouble("location_radius_km", 50.0),
             createdAt = row.optString("created_at"),
-            secretKey = row.optString("secret_key").ifBlank { null },
-            packageName = row.optString("package_name").ifBlank { origins.firstOrNull() },
+            passkeyRpId = row.optString("passkey_rp_id").takeIf { it.isNotBlank() && it != "null" },
         )
     }
 
-    private fun get(path: String): String = request("GET", path, null)
-
-    private fun post(path: String, body: String): String = request("POST", path, body)
-
-    private fun request(method: String, path: String, body: String?): String {
-        val url = origin.trimEnd('/') + path
-        val conn = URL(url).openConnection() as HttpURLConnection
-        conn.requestMethod = method
-        conn.connectTimeout = 10_000
-        conn.readTimeout = 10_000
-        conn.setRequestProperty("Accept", "application/json")
-        if (body != null) {
-            conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "application/json")
-            conn.outputStream.use { it.write(body.toByteArray()) }
-        }
-        val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
-        val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (conn.responseCode !in 200..299) {
-            throw IllegalStateException(text.ifBlank { "HTTP ${conn.responseCode}" })
-        }
-        return text
-    }
+    private fun JSONArray?.objects(): List<JSONObject> =
+        if (this == null) emptyList() else (0 until length()).map { getJSONObject(it) }
 }

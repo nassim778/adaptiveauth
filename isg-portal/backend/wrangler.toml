@@ -1,0 +1,21 @@
+# ISG Student Portal API - Cloudflare Worker
+name = "isg-portal-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[vars]
+ADAPTIVE_AUTH_API_URL = "https://yxjbamzijbpwtuxwplrl.supabase.co/functions/v1"
+# Android app allowed to use passkeys for this domain (fingerprints are public, not secrets).
+# Add your release keystore's SHA-256 here (comma-separated) when you sign a release build.
+ANDROID_PACKAGE = "tn.isg.portal"
+ANDROID_CERT_SHA256 = "07:BD:C5:C3:26:7A:3A:93:07:B8:F6:63:F6:1A:41:BD:6A:DF:59:F5:D3:1E:8E:2E:3E:84:CC:9D:01:79:38:3C"
+
+# Secrets (set with `npx wrangler secret put <NAME>`, never commit them):
+#   ADAPTIVE_AUTH_SECRET_KEY  - the app's sk_live_... key from the AdaptiveAuth console
+#   SESSION_SECRET            - random string used to sign portal sessions
+
+# Student accounts created with "Create account" in the app
+[[kv_namespaces]]
+binding = "ISG_USERS"
+id = "c5c992d404a3480a9b7cbf27dd721c78"

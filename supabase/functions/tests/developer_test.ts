@@ -77,6 +77,13 @@ Deno.test("Developer self-service API", async () => {
   assert(upd.status === 200 && upd.json.app.allowed_origins[0] === "https://new.example.com" && upd.json.app.location_radius_km === 25, "update works");
   assert((await call("tok-alice", { action: "update_app", app_id: app.id, allowed_origins: ["*"] })).status === 400, "update rejects wildcard");
 
+  // Passkey domain: set, reject junk, clear with null (what the console sends for an empty field)
+  const rp = await call("tok-alice", { action: "update_app", app_id: app.id, passkey_rp_id: " Auth.Example.com " });
+  assert(rp.status === 200 && rp.json.app.passkey_rp_id === "auth.example.com", "passkey domain saved, normalized");
+  assert((await call("tok-alice", { action: "update_app", app_id: app.id, passkey_rp_id: "https://auth.example.com" })).status === 400, "passkey domain rejects URL");
+  const rpClear = await call("tok-alice", { action: "update_app", app_id: app.id, passkey_rp_id: null });
+  assert(rpClear.status === 200 && rpClear.json.app.passkey_rp_id == null, "passkey domain cleared");
+
   // Rotate: old secret stops working, new one works
   const rot = await call("tok-alice", { action: "rotate_secret", app_id: app.id });
   assert(rot.status === 200 && rot.json.secret_key !== app.secret_key, "rotate returns new secret");
