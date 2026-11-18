@@ -1,6 +1,7 @@
 package tn.isg.portal
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +18,7 @@ import tn.isg.portal.net.Student
 import kotlin.math.roundToInt
 
 enum class Stage {
+    Restoring,    // app start: checking a saved session
     Login,
     Signup,
     ChooseFactor, // new account / first sign-in: pick fingerprint, face or drawing
@@ -37,13 +39,25 @@ data class UiState(
     val passkeyRequest: PasskeyRequest? = null, // the UI runs it with Credential Manager
     val student: Student? = null,
     val portal: PortalData? = null,
+    val lastCheck: SignInCheck? = null, // shown on the portal after a fresh sign-in
 )
+
+/** What AdaptiveAuth decided for the last sign-in, explained to the student. */
+data class SignInCheck(
+    val outcome: Outcome,
+    val place: String,
+    val distanceKm: Double?,
+    val method: String? = null, // "face" (fingerprint / face) or "drawing", when a second factor was used
+) {
+    enum class Outcome { Allowed, NewPlace, FirstSignIn }
+}
 
 const val ENROLL_SAMPLES = 3
 private const val MIN_POINTS = 15
 
-class PortalViewModel : ViewModel() {
-    private val _state = MutableStateFlow(UiState())
+class PortalViewModel(application: Application) : AndroidViewModel(application) {
+    private val store = SessionStore(application)
+    private val _state = MutableStateFlow(UiState(stage = Stage.Restoring))
     val state: StateFlow<UiState> = _state
 
     // Pending sign-in (between password check and second factor)
@@ -51,31 +65,66 @@ class PortalViewModel : ViewModel() {
     private var pending: String? = null
     private var loginLocation: GeoPoint? = null
     private val samples = mutableListOf<Drawing>()
+    private var check: SignInCheck? = null
 
     private var portalSession: String? = null
 
+    init {
+        restoreSession()
+    }
+
+    /** Reopens the portal with the saved session, if it is still valid. */
+    private fun restoreSession() {
+        val saved = store.load() ?: return resetToLogin(null)
+        viewModelScope.launch {
+            try {
+                val data = PortalApi.portal(saved)
+                portalSession = saved
+                _state.value = UiState(stage = Stage.Portal, student = data.student, portal = data)
+            } catch (e: ApiException) {
+                if (e.status == 401) store.clear() // expired: sign in again
+                resetToLogin(if (e.status == 0) e.message else null)
+            } catch (e: Exception) {
+                resetToLogin(null)
+            }
+        }
+    }
+
     // ---------------- sign in / sign up ----------------
 
-    fun login(studentId: String, password: String, location: GeoPoint?) = launchBusy {
+    /** [place] is how the student described where they are (shown in the sign-in check). */
+    fun login(studentId: String, password: String, location: GeoPoint?, place: String) = launchBusy {
         loginLocation = location
+        check = SignInCheck(SignInCheck.Outcome.Allowed, place, null)
         handleDecision(PortalApi.login(studentId.trim(), password, location))
     }
 
     fun signup(studentId: String, name: String, email: String, password: String) = launchBusy {
         loginLocation = null
+        check = SignInCheck(SignInCheck.Outcome.FirstSignIn, "New account", null)
         handleDecision(PortalApi.signup(studentId.trim(), name.trim(), email.trim(), password))
     }
+
+    fun dismissCheck() = _state.update { it.copy(lastCheck = null) }
 
     fun showSignup() = _state.update { UiState(stage = Stage.Signup) }
     fun showLogin() = resetToLogin(null)
 
     private suspend fun handleDecision(result: LoginResult) {
         when (result) {
-            is LoginResult.LoggedIn -> openPortal(result.session, result.student)
+            is LoginResult.LoggedIn -> {
+                check = check?.copy(outcome = SignInCheck.Outcome.Allowed, distanceKm = result.distanceKm)
+                openPortal(result.session, result.student)
+            }
             is LoginResult.SecondFactor -> {
                 aaSessionId = result.sessionId
                 pending = result.pending
                 samples.clear()
+                check = check?.copy(
+                    outcome = if (result.enroll) SignInCheck.Outcome.FirstSignIn else SignInCheck.Outcome.NewPlace,
+                    distanceKm = result.distanceKm,
+                    method = if (result.enroll) null else result.method,
+                )
                 when {
                     result.enroll -> _state.update {
                         it.copy(stage = Stage.ChooseFactor, error = null,
@@ -105,6 +154,7 @@ class PortalViewModel : ViewModel() {
 
     /** Fingerprint or face: both create a passkey; the phone shows whichever biometric it has set up. */
     fun choosePasskey() = launchBusy {
+        check = check?.copy(method = "face")
         val options = AdaptiveAuthClient.enrollStart(aaSessionId!!, "face")
         _state.update {
             it.copy(stage = Stage.Passkey, passkeyEnrolling = true, passkeyRequest = PasskeyRequest.Create(options.toString()),
@@ -113,6 +163,7 @@ class PortalViewModel : ViewModel() {
     }
 
     fun chooseDrawing() = launchBusy {
+        check = check?.copy(method = "drawing")
         AdaptiveAuthClient.enrollStart(aaSessionId!!, "drawing")
         _state.update {
             it.copy(stage = Stage.Enroll, samplesSaved = 0, padVersion = it.padVersion + 1,
@@ -213,12 +264,20 @@ class PortalViewModel : ViewModel() {
 
     private suspend fun openPortal(session: String, student: Student) {
         portalSession = session
+        store.save(session)
         aaSessionId = null; pending = null; samples.clear()
         val data = PortalApi.portal(session)
-        _state.update { UiState(stage = Stage.Portal, student = student, portal = data) }
+        _state.update { UiState(stage = Stage.Portal, student = student, portal = data, lastCheck = check) }
+        check = null
     }
 
-    fun refreshPortal() = launchBusy {
+    fun refreshPortal() = launchBusy(onError = { e ->
+        if (e is ApiException && e.status == 401) {
+            store.clear()
+            portalSession = null
+            resetToLogin("Your session ended. Please sign in again.")
+        }
+    }) {
         val session = portalSession ?: return@launchBusy resetToLogin(null)
         val data = PortalApi.portal(session)
         _state.update { it.copy(portal = data, error = null) }
@@ -230,11 +289,12 @@ class PortalViewModel : ViewModel() {
 
     fun logout() {
         portalSession = null
+        store.clear()
         resetToLogin(null)
     }
 
     private fun resetToLogin(error: String?) {
-        aaSessionId = null; pending = null; samples.clear()
+        aaSessionId = null; pending = null; samples.clear(); check = null
         _state.value = UiState(stage = Stage.Login, error = error)
     }
 

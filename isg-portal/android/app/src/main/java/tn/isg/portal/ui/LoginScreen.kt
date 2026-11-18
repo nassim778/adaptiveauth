@@ -50,7 +50,7 @@ import tn.isg.portal.currentDeviceLocation
 import tn.isg.portal.net.GeoPoint
 
 @Composable
-fun LoginScreen(state: UiState, onLogin: (String, String, GeoPoint?) -> Unit, onCreateAccount: () -> Unit) {
+fun LoginScreen(state: UiState, onLogin: (String, String, GeoPoint?, String) -> Unit, onCreateAccount: () -> Unit) {
     var studentId by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var placeIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -63,7 +63,7 @@ fun LoginScreen(state: UiState, onLogin: (String, String, GeoPoint?) -> Unit, on
         scope.launch {
             val point = currentDeviceLocation(context) // null -> AdaptiveAuth asks for the drawing
             locating = false
-            onLogin(studentId, password, point)
+            onLogin(studentId, password, point, if (point != null) "This phone's location" else "Location unavailable")
         }
     }
 
@@ -72,7 +72,7 @@ fun LoginScreen(state: UiState, onLogin: (String, String, GeoPoint?) -> Unit, on
     fun submit() {
         val place = LOGIN_PLACES[placeIndex]
         if (place.usesGps) permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-        else onLogin(studentId, password, place.point)
+        else onLogin(studentId, password, place.point, place.label)
     }
 
     val busy = state.busy || locating

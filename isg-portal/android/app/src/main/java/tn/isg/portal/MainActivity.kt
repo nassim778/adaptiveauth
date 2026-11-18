@@ -5,7 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,6 +46,9 @@ class MainActivity : ComponentActivity() {
 
                 Surface(Modifier.fillMaxSize().systemBarsPadding(), color = MaterialTheme.colorScheme.background) {
                     when (state.stage) {
+                        Stage.Restoring -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
                         Stage.Login -> LoginScreen(state, onLogin = vm::login, onCreateAccount = vm::showSignup)
                         Stage.Signup -> {
                             BackHandler(enabled = !state.busy) { vm.showLogin() }
@@ -73,7 +79,7 @@ class MainActivity : ComponentActivity() {
                             }
                             SecondFactorScreen(state, onSubmit = vm::submitDrawing, onClear = vm::clearPad, onCancel = vm::cancel)
                         }
-                        Stage.Portal -> PortalScreen(state, onRefresh = vm::refreshPortal, onLogout = vm::logout)
+                        Stage.Portal -> PortalScreen(state, onRefresh = vm::refreshPortal, onLogout = vm::logout, onDismissCheck = vm::dismissCheck)
                     }
                 }
             }

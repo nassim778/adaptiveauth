@@ -28,12 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import tn.isg.portal.SignInCheck
 import tn.isg.portal.UiState
 import tn.isg.portal.net.PortalData
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
-fun PortalScreen(state: UiState, onRefresh: () -> Unit, onLogout: () -> Unit) {
+fun PortalScreen(state: UiState, onRefresh: () -> Unit, onLogout: () -> Unit, onDismissCheck: () -> Unit) {
     val data = state.portal ?: return
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
@@ -61,10 +63,56 @@ fun PortalScreen(state: UiState, onRefresh: () -> Unit, onLogout: () -> Unit) {
             }
         }
         state.error?.let { Banner(it, error = true, modifier = Modifier.padding(16.dp)) }
+        state.lastCheck?.let { SignInCheckCard(it, onDismissCheck) }
         when (tab) {
             0 -> GradesTab(data)
             1 -> TimetableTab(data)
             else -> NewsTab(data)
+        }
+    }
+}
+
+/** Explains what AdaptiveAuth decided for this sign-in (useful in demos). */
+@Composable
+private fun SignInCheckCard(check: SignInCheck, onDismiss: () -> Unit) {
+    val distance = check.distanceKm?.let { String.format(Locale.US, "%,d km", it.roundToInt()) }
+    val method = when (check.method) {
+        "face" -> "fingerprint / face"
+        "drawing" -> "your drawing"
+        else -> null
+    }
+    val (title, body, container) = when (check.outcome) {
+        SignInCheck.Outcome.Allowed -> Triple(
+            "Signed in without a second step",
+            (distance?.let { "You're $it from your usual place, inside the allowed area." }
+                ?: "You signed in from your usual place."),
+            Color(0xFFE3F4EC),
+        )
+        SignInCheck.Outcome.NewPlace -> Triple(
+            "New place, so we checked it's you",
+            (distance?.let { "This sign-in was $it from your usual place" } ?: "Your location couldn't be confirmed") +
+                (method?.let { ", so you confirmed with $it." } ?: "."),
+            Color(0xFFFFF0C2),
+        )
+        SignInCheck.Outcome.FirstSignIn -> Triple(
+            "Second factor set up",
+            "First sign-in" + (method?.let { ": from now on, signing in from a new place asks for $it." } ?: "."),
+            Color(0xFFD6E4F5),
+        )
+    }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = container),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+    ) {
+        Row(Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text("SIGN-IN CHECK · ${check.place.uppercase(Locale.ROOT)}", style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF3B4A5C), fontWeight = FontWeight.SemiBold)
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = Color(0xFF0B1F33))
+                Text(body, style = MaterialTheme.typography.bodySmall, color = Color(0xFF26384A))
+            }
+            TextButton(onClick = onDismiss) { Text("OK", color = IsgNavy) }
         }
     }
 }

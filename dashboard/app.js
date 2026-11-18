@@ -371,9 +371,17 @@ Load the SDK and render the widget in a container element when the backend says 
 - Face ID / fingerprint (passkeys) only works on HTTPS pages (or localhost) whose origin is in the allowed origins list.
 - Allowed browser origins currently configured for this app: ${origins}` : `
 ## Client: Android app (native, no SDK needed)
-Call the client endpoints directly over HTTPS with header \`x-public-key: ${app.public_key}\` and \`Content-Type: application/json\`. Native apps send no Origin header, so no origin setup is needed.
-Use the **drawing** factor on Android (passkey verification is browser-only for now).
+Call the client endpoints directly over HTTPS with header \`x-public-key: ${app.public_key}\` and \`Content-Type: application/json\`. Native apps send no Origin header.
+Two factors are available on Android: a **drawing** (works everywhere, no setup) and a **passkey** (fingerprint / face via Android Credential Manager). On enroll, let the user choose; on step-up, use the "method" returned by verify-start.
 
+### Passkey (fingerprint / face)
+${passkeyStatus(app)}
+- Dependencies: androidx.credentials:credentials and androidx.credentials:credentials-play-services-auth.
+- Enroll: POST \`${API_URL}/enroll-start\` body \`{ "sessionId", "factor": "face" }\` returns WebAuthn creation options JSON. Pass that JSON unchanged to \`CredentialManager.createCredential(activity, CreatePublicKeyCredentialRequest(json))\`, then POST \`${API_URL}/enroll-complete\` body \`{ "sessionId", "factor": "face", "credential": <registrationResponseJson parsed as an object> }\` -> \`{ "success": true, "token" }\`.
+- Step-up: POST \`${API_URL}/verify-start\` body \`{ "sessionId" }\` returns \`{ "method": "face", "options" }\`. Pass \`options\` (as a JSON string) to \`getCredential(activity, GetCredentialRequest(listOf(GetPublicKeyCredentialOption(json))))\`, then POST \`${API_URL}/verify-complete\` body \`{ "sessionId", "credential": <authenticationResponseJson parsed as an object>, "location"? }\` -> \`{ "success": true, "token" }\`.
+- Handle cancellation (let the user retry or switch to the drawing) and NoCredentialException (the passkey was made on another phone).
+
+### Drawing
 Build a drawing pad (a Compose Canvas or custom View, about 300x200 dp) that records strokes while the finger is down:
 - A drawing is a list of strokes; a stroke is a list of points \`{ "x": Float, "y": Float, "t": Long (ms timestamp) }\`.
 - Coordinates can be in any unit: the server normalizes position and scale.
@@ -436,6 +444,15 @@ ${clientSection}
 
 ## When you're done
 List the files you changed, the environment variable I must set, and how to test all three outcomes (allow, enroll, step-up). To trigger a step-up while testing, log in once from one location, then send a location more than ${app.location_radius_km} km away.`;
+}
+
+// What the developer still has to set up before passkeys work in their Android app
+function passkeyStatus(app) {
+  const signatures = app.allowed_origins.filter((o) => o.startsWith("android:apk-key-hash:"));
+  if (signatures.length && app.passkey_rp_id) {
+    return `- This app is set up for Android passkeys: passkey domain ${app.passkey_rp_id}, ${signatures.length} allowed signing certificate(s). That domain must serve /.well-known/assetlinks.json (relation delegate_permission/common.get_login_creds) listing my package name and certificate SHA-256.`;
+  }
+  return `- NOT SET UP YET. Tell me to: (1) add my app's signing certificate as "android:apk-key-hash:<base64url SHA-256>" to the allowed origins in the AdaptiveAuth console (the AdaptiveAuth Android console app converts the SHA-256 from ./gradlew signingReport for me), (2) set a passkey domain I control, and (3) serve /.well-known/assetlinks.json on that domain (relation delegate_permission/common.get_login_creds) listing my package name and certificate SHA-256. Until then, implement the drawing and keep the passkey option hidden.`;
 }
 
 function renderAiPrompt() {
