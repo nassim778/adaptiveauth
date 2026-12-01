@@ -31,6 +31,14 @@ export interface VerificationResult {
   reason?: string;
 }
 
+/**
+ * How similar a drawing must be to one of the enrolled samples to pass: 50%.
+ * Similarity = 1 - distance, where distance is the normalized DTW distance (0 = identical, 1 = unrelated).
+ * Drawing the exact same shape again is hard, so half-similar is accepted.
+ */
+export const MIN_SIMILARITY = 0.5;
+const MAX_MATCH_DISTANCE = 1 - MIN_SIMILARITY;
+
 const RESAMPLE_POINTS_COUNT = 64;
 const MIN_TOTAL_POINTS = 15;
 const MIN_ARC_LENGTH = 50; // pixels
@@ -276,19 +284,8 @@ export function createEnrollmentTemplate(samples: RawDrawing[]): { template: Dra
     }
   }
 
-  // Pairwise distances between samples (d01, d12, d02)
-  const d01 = computeDrawingDistance(normalizedSamples[0], normalizedSamples[1]);
-  const d12 = computeDrawingDistance(normalizedSamples[1], normalizedSamples[2]);
-  const d02 = computeDrawingDistance(normalizedSamples[0], normalizedSamples[2]);
-
-  const distances = [d01, d12, d02];
-  const meanDist = distances.reduce((a, b) => a + b, 0) / 3;
-  const variance = distances.reduce((acc, d) => acc + Math.pow(d - meanDist, 2), 0) / 3;
-  const stdDist = Math.sqrt(variance);
-
-  // Dynamic threshold = mean + 2 * std, bounded to safe range [0.20, 0.40]
-  const rawThreshold = meanDist + 2.0 * stdDist;
-  const threshold = Math.max(0.20, Math.min(0.40, rawThreshold));
+  // Fixed rule: a later drawing passes when it is at least MIN_SIMILARITY alike to one of the samples
+  const threshold = MAX_MATCH_DISTANCE;
 
   return {
     template: {
@@ -323,14 +320,18 @@ export function verifyDrawing(candidate: RawDrawing, template: DrawingTemplate):
     minDistance = Math.min(minDistance, dist);
   }
 
-  const score = Math.max(0, Math.min(1, Math.exp(-minDistance / 0.25)));
-  const matched = minDistance <= template.threshold;
+  // Similarity in [0, 1]; pass at 50% or more. The fixed rule also applies to templates
+  // enrolled earlier with a stricter stored threshold.
+  const similarity = Math.max(0, Math.min(1, 1 - minDistance));
+  const matched = similarity >= MIN_SIMILARITY;
 
   return {
     matched,
-    score: parseFloat(score.toFixed(4)),
+    score: parseFloat(similarity.toFixed(4)),
     distance: parseFloat(minDistance.toFixed(4)),
-    threshold: template.threshold,
-    reason: matched ? undefined : `Distance (${minDistance.toFixed(3)}) exceeded threshold (${template.threshold.toFixed(3)})`,
+    threshold: MAX_MATCH_DISTANCE,
+    reason: matched
+      ? undefined
+      : `Drawing is ${Math.round(similarity * 100)}% similar; at least ${Math.round(MIN_SIMILARITY * 100)}% is needed`,
   };
 }

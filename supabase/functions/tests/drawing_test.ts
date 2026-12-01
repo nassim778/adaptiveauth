@@ -73,7 +73,7 @@ export function runDrawingTests(assert: (cond: boolean, msg?: string) => void) {
 
   const { template, error } = createEnrollmentTemplate([sample1, sample2, sample3]);
   assert(template !== null, `Enrollment template creation failed: ${error}`);
-  assert(template!.threshold >= 0.20 && template!.threshold <= 0.40, "Dynamic threshold must be clamped within safe bounds");
+  assert(template!.threshold === 0.5, "Threshold must be the fixed 50% similarity rule");
 
   // Test 7: Same drawing with small noise passes verification
   const verificationCandidate = createSampleS(0, 0, 2.0);
