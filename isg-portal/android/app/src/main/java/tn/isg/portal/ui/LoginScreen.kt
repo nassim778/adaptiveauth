@@ -3,6 +3,17 @@ package tn.isg.portal.ui
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,79 +93,98 @@ fun LoginScreen(state: UiState, onLogin: (String, String, GeoPoint?, String) -> 
             .verticalScroll(rememberScrollState())
             .imePadding(),
     ) {
-        BrandHeader("Sign in", "Use your student ID and password.")
+        BrandHeader("Welcome back", "Sign in with your student ID and password.")
 
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             state.error?.let { Banner(it, error = true) }
 
-            OutlinedTextField(
-                value = studentId,
-                onValueChange = { studentId = it.filter(Char::isDigit).take(12) },
-                label = { Text("Student ID") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text("Password") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SoftCard(padding = 18) {
+                Text("Your account", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = studentId,
+                    onValueChange = { studentId = it.filter(Char::isDigit).take(12) },
+                    label = { Text("Student ID") },
+                    leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Password") },
+                    leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.medium,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.padding(vertical = 8.dp).selectableGroup()) {
+            SoftCard(padding = 18) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.LocationOn, contentDescription = null, tint = IsgNavy, modifier = Modifier.size(20.dp))
+                    Text("Signing in from", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp).weight(1f))
                     Text(
-                        "Demo: where are you signing in from?",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        "DEMO",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF4A3800),
+                        modifier = Modifier.background(IsgGoldSoft, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
                     )
+                }
+                Spacer(Modifier.height(12.dp))
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LOGIN_PLACES.forEachIndexed { i, place ->
+                        val selected = i == placeIndex
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .selectable(selected = i == placeIndex, onClick = { placeIndex = i }, role = Role.RadioButton)
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                                .clip(MaterialTheme.shapes.medium)
+                                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else PageBg)
+                                .border(
+                                    if (selected) 2.dp else 1.dp,
+                                    if (selected) IsgNavy else Hairline,
+                                    MaterialTheme.shapes.medium,
+                                )
+                                .selectable(selected = selected, onClick = { placeIndex = i }, role = Role.RadioButton)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(selected = i == placeIndex, onClick = null, modifier = Modifier.padding(8.dp))
-                            Column {
-                                Text(place.label, style = MaterialTheme.typography.bodyLarge)
-                                Text(place.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                            Column(Modifier.weight(1f)) {
+                                Text(place.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = Ink)
+                                Text(place.detail, style = MaterialTheme.typography.bodySmall, color = InkSoft)
                             }
+                            RadioButton(selected = selected, onClick = null)
                         }
                     }
                 }
             }
 
-            Button(
-                onClick = ::submit,
-                enabled = !busy && studentId.isNotBlank() && password.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) {
-                if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                else Text("Sign in")
-            }
+            MainButton("Sign in", busy = busy, enabled = studentId.isNotBlank() && password.isNotEmpty(), onClick = ::submit)
             OutlinedButton(
                 onClick = onCreateAccount,
                 enabled = !busy,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text("Create an account") }
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().height(54.dp),
+            ) { Text("Create an account", style = MaterialTheme.typography.labelLarge) }
 
-            Text(
-                "Demo accounts: 20240101, 20240102, 20240103 · password isg2026",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline,
-            )
-            Text(
-                "Protected by AdaptiveAuth: signing in from an unusual place asks for your personal drawing.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline,
-            )
+            Row(
+                Modifier.fillMaxWidth().background(Color.White, MaterialTheme.shapes.medium).border(1.dp, Hairline, MaterialTheme.shapes.medium)
+                    .padding(14.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Icon(Icons.Filled.Info, contentDescription = null, tint = InkSoft, modifier = Modifier.size(18.dp))
+                Column(Modifier.padding(start = 10.dp)) {
+                    Text("Demo accounts: 20240101 · 20240102 · 20240103", style = MaterialTheme.typography.bodySmall, color = Ink,
+                        fontWeight = FontWeight.Medium)
+                    Text("Password isg2026. Signing in from an unusual place asks for your second factor.",
+                        style = MaterialTheme.typography.bodySmall, color = InkSoft)
+                }
+            }
             Spacer(Modifier.height(8.dp))
         }
     }

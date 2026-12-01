@@ -60,6 +60,7 @@ fun SignupScreen(
                 value = name, onValueChange = { name = it.take(60) },
                 label = { Text("Full name") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -68,6 +69,7 @@ fun SignupScreen(
                 supportingText = { Text("8 digits, as on your student card") },
                 isError = studentId.isNotEmpty() && !idOk,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -75,6 +77,7 @@ fun SignupScreen(
                 label = { Text("Email") }, singleLine = true,
                 isError = email.isNotEmpty() && !emailOk,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -84,6 +87,7 @@ fun SignupScreen(
                 isError = password.isNotEmpty() && !passwordOk,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -93,17 +97,11 @@ fun SignupScreen(
                 supportingText = { if (confirm.isNotEmpty() && !confirmOk) Text("Passwords don't match") },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Button(
-                onClick = { onSignup(studentId, name, email, password) },
-                enabled = formOk && !state.busy,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) {
-                if (state.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                else Text("Create account")
-            }
+            MainButton("Create account", busy = state.busy, enabled = formOk, onClick = { onSignup(studentId, name, email, password) })
             TextButton(onClick = onBackToLogin, enabled = !state.busy, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text("I already have an account")
             }

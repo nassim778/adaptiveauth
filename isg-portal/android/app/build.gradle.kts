@@ -12,8 +12,8 @@ android {
         applicationId = "tn.isg.portal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.2"
 
         // The app's own backend (holds the AdaptiveAuth secret key)
         buildConfigField("String", "PORTAL_API_URL", "\"https://isg-portal-api.nassim-rached777.workers.dev\"")

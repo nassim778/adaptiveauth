@@ -41,8 +41,8 @@ fun DrawingPad(state: DrawingPadState, enabled: Boolean, modifier: Modifier = Mo
     Box(
         modifier
             .clip(shape)
-            .background(Color.White)
-            .border(2.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+            .background(Color(0xFFFAFCFE))
+            .border(1.5.dp, Hairline, shape),
         contentAlignment = Alignment.Center,
     ) {
         if (state.isEmpty) {
@@ -63,6 +63,17 @@ fun DrawingPad(state: DrawingPadState, enabled: Boolean, modifier: Modifier = Mo
                     )
                 },
         ) {
+            // Light dot grid helps redraw the same shape at the same size
+            val step = 24.dp.toPx()
+            var gx = step
+            while (gx < size.width) {
+                var gy = step
+                while (gy < size.height) {
+                    drawCircle(Color(0xFFD5DEE9), radius = 1.6.dp.toPx(), center = Offset(gx, gy))
+                    gy += step
+                }
+                gx += step
+            }
             for (stroke in state.strokes) {
                 if (stroke.size < 2) continue
                 val path = Path().apply {

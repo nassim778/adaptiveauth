@@ -1,5 +1,15 @@
 package tn.isg.portal.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,21 +51,21 @@ fun ChooseFactorScreen(
             state.error?.let { Banner(it, error = true) }
 
             FactorCard(
-                symbol = "👆",
+                icon = Icons.Filled.Lock,
                 title = "Fingerprint",
                 body = "Touch your phone's fingerprint sensor.",
                 enabled = !state.busy,
                 onClick = onFingerprintOrFace,
             )
             FactorCard(
-                symbol = "🙂",
+                icon = Icons.Filled.Face,
                 title = "Face",
                 body = "Look at your phone to unlock with face recognition.",
                 enabled = !state.busy,
                 onClick = onFingerprintOrFace,
             )
             FactorCard(
-                symbol = "✍️",
+                icon = Icons.Filled.Create,
                 title = "Personal drawing",
                 body = "Draw a secret pattern only you know. Works on any phone.",
                 enabled = !state.busy,
@@ -80,24 +90,22 @@ fun ChooseFactorScreen(
 }
 
 @Composable
-private fun FactorCard(symbol: String, title: String, body: String, enabled: Boolean, onClick: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier
+private fun FactorCard(icon: ImageVector, title: String, body: String, enabled: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clip(MaterialTheme.shapes.large)
+            .background(Color.White)
+            .border(1.dp, Hairline, MaterialTheme.shapes.large)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(48.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) { Text(symbol, fontSize = 24.sp) }
-            Column(Modifier.padding(start = 14.dp).weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline)
-            }
-            Text("›", fontSize = 26.sp, color = MaterialTheme.colorScheme.outline)
+        IconTile(icon, size = 52)
+        Column(Modifier.padding(start = 14.dp).weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Ink)
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = InkSoft)
         }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = InkSoft)
     }
 }

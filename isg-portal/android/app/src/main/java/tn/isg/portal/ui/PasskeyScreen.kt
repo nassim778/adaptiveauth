@@ -1,5 +1,11 @@
 package tn.isg.portal.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,7 +45,17 @@ fun PasskeyScreen(state: UiState, onRetry: () -> Unit, onUseOther: (() -> Unit)?
             state.error?.let { Banner(it, error = true) }
             state.notice?.let { Banner(it, error = false) }
 
-            Text("🔐", fontSize = 64.sp, modifier = Modifier.padding(top = 12.dp))
+            Box(
+                Modifier.padding(top = 8.dp).size(132.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.size(92.dp).background(HeaderBrush, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.Lock, contentDescription = null, tint = IsgGold, modifier = Modifier.size(44.dp))
+                }
+            }
             if (waiting) {
                 CircularProgressIndicator(Modifier.size(32.dp))
                 Text("Waiting for your phone…", style = MaterialTheme.typography.bodyLarge)
@@ -49,9 +65,7 @@ fun PasskeyScreen(state: UiState, onRetry: () -> Unit, onUseOther: (() -> Unit)?
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                 )
-                Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                    Text("Use fingerprint or face")
-                }
+                MainButton("Use fingerprint or face", busy = false, enabled = true, onClick = onRetry)
             }
             if (onUseOther != null) {
                 TextButton(onClick = onUseOther, enabled = !waiting) { Text("Choose another method") }

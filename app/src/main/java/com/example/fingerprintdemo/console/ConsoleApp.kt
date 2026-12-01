@@ -1,5 +1,11 @@
 package com.example.fingerprintdemo.console
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.text.font.FontWeight
+import com.example.fingerprintdemo.ui.theme.MintDark
+import com.example.fingerprintdemo.ui.theme.MintSoft
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,7 +94,15 @@ fun ConsoleApp(vm: ConsoleViewModel = viewModel()) {
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("AdaptiveAuth") },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BrandMark(34.dp)
+                        Column(Modifier.padding(start = 12.dp)) {
+                            Text("AdaptiveAuth", style = MaterialTheme.typography.titleMedium, color = Ink)
+                            Text("Developer console", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = CardBg, titleContentColor = Ink),
                 actions = { if (state.auth == AuthStage.SignedIn) AccountMenu(state.email, vm::signOut) },
             )
@@ -123,7 +137,7 @@ private fun SignedInConsole(state: ConsoleUiState, vm: ConsoleViewModel) {
     Scaffold(
         containerColor = PageBg,
         bottomBar = {
-            NavigationBar(containerColor = CardBg) {
+            NavigationBar(containerColor = CardBg, tonalElevation = 0.dp) {
                 Tab.entries.forEach { item ->
                     NavigationBarItem(
                         selected = tab == item,
@@ -132,7 +146,14 @@ private fun SignedInConsole(state: ConsoleUiState, vm: ConsoleViewModel) {
                             if (item == Tab.Activity) vm.loadActivity()
                         },
                         icon = { Icon(item.icon, contentDescription = item.label) },
-                        label = { Text(item.label, fontSize = 11.sp) },
+                        label = { Text(item.label, fontSize = 11.sp, fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Medium) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MintDark,
+                            selectedTextColor = MintDark,
+                            indicatorColor = MintSoft,
+                            unselectedIconColor = Muted,
+                            unselectedTextColor = Muted,
+                        ),
                     )
                 }
             }

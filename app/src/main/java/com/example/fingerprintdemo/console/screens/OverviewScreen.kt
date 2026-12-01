@@ -1,5 +1,11 @@
 package com.example.fingerprintdemo.console.screens
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import com.example.fingerprintdemo.ui.theme.CodeBg
+import com.example.fingerprintdemo.ui.theme.InkDeep
+import com.example.fingerprintdemo.ui.theme.MintDark
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -87,17 +93,26 @@ fun OverviewScreen(
 
 @Composable
 private fun AppRow(app: TenantApp, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
-    Column(
+    val shape = RoundedCornerShape(14.dp)
+    Row(
         Modifier
             .fillMaxWidth()
+            .clip(shape)
             .background(if (selected) MintDim else androidx.compose.ui.graphics.Color.Transparent, shape)
-            .border(1.dp, if (selected) Mint else Line, shape)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) Mint else Line, shape)
             .clickable(onClick = onClick)
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(app.name, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+        Box(
+            Modifier.size(40.dp).background(if (selected) Mint else CodeBg, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(app.name.take(1).uppercase(), fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                color = if (selected) InkDeep else MintDark)
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(app.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         val parts = buildList {
             add("${app.locationRadiusKm.toInt()} km radius")
             if (app.webOrigins.isNotEmpty()) add("${app.webOrigins.size} website${if (app.webOrigins.size > 1) "s" else ""}")
@@ -105,5 +120,6 @@ private fun AppRow(app: TenantApp, selected: Boolean, onClick: () -> Unit) {
             add("created ${shortDate(app.createdAt)}")
         }
         Text(parts.joinToString("  ·  "), color = Muted, fontSize = 12.sp)
+        }
     }
 }

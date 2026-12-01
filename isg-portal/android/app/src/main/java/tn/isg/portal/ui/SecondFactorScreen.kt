@@ -1,5 +1,8 @@
 package tn.isg.portal.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,24 +61,31 @@ fun SecondFactorScreen(
                 }
             }
 
-            DrawingPad(
-                state = pad,
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1.4f),
-            )
+            SoftCard(padding = 12) {
+                DrawingPad(
+                    state = pad,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1.2f),
+                )
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { pad.clear(); onClear() }, enabled = !state.busy, modifier = Modifier.weight(1f).height(50.dp)) {
-                    Text("Clear")
-                }
-                Button(
-                    onClick = { onSubmit(pad.snapshot()) },
-                    enabled = !state.busy && !pad.isEmpty,
-                    modifier = Modifier.weight(1.4f).height(50.dp),
+                OutlinedButton(
+                    onClick = { pad.clear(); onClear() },
+                    enabled = !state.busy,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.weight(1f).height(54.dp),
                 ) {
-                    if (state.busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                    else Text(if (enrolling) "Save drawing" else "Verify")
+                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("Clear", modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge)
                 }
+                MainButton(
+                    if (enrolling) "Save drawing" else "Verify",
+                    busy = state.busy,
+                    enabled = !pad.isEmpty,
+                    onClick = { onSubmit(pad.snapshot()) },
+                    modifier = Modifier.weight(1.4f),
+                )
             }
 
             Text(
